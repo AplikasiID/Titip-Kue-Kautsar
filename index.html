@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Titip Kue</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#B8481F"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Titip Kue">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF8F0;--ink:#2B1B14;--mut:#5A4338;--ac:#B8481F;--dk:#7A2E12;--sf:#F3E6D8;--bd:#E6D6C6;--red:#B3261E}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}h1{margin:0 0 4px;font-size:26px;font-weight:800}h2{margin:0;font-size:18px;font-weight:800}p{margin:0}
+.mut{color:var(--mut);font-size:14px}a{color:var(--ac);font-weight:700}
+#app{min-height:100vh;padding:max(24px,env(safe-area-inset-top)) 20px 110px;max-width:760px;margin:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--bd);padding:8px 0 max(12px,env(safe-area-inset-bottom))}
+nav button{background:none;border:0;padding:10px 12px;font-size:13px;font-weight:700;color:var(--mut);min-height:44px;cursor:pointer}nav .on{color:var(--ac)}
+.card{background:#fff;border-radius:14px;padding:14px 16px;margin-top:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}.stats .card{margin:0}.stats b{display:block;font-size:24px;font-weight:800}
+.pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--sf);color:var(--dk);white-space:nowrap}.pill.w{background:#FFE3B8;color:#7A3B00}.pill.g{background:#DDF0E4;color:#1F5C3A}.pill.r{background:#FDECEA;color:#8C1D18}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--dk);border:1.5px solid var(--ac)}.btn.sm{min-height:40px;padding:0 14px;font-size:14px}.btn.danger{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;margin-top:12px}
+input,select{height:48px;border:1.5px solid #8A7568;border-radius:12px;padding:0 14px;background:#fff;font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+dialog{border:0;border-radius:20px;padding:20px;width:min(440px,92vw);background:var(--bg)}dialog::backdrop{background:rgba(43,27,20,.55)}
+.bar{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}.err{color:var(--red);font-weight:700;font-size:14px;margin-top:10px}
+.empty{text-align:center;padding:48px 16px}.empty p{margin:8px 0 18px;color:var(--mut)}
+#login{max-width:380px;margin:12vh auto 0}
+@media(min-width:900px){#app{max-width:none;margin:0 0 0 240px;padding:40px 48px;max-width:960px}nav{top:0;right:auto;width:240px;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--bd);padding:32px 16px;gap:4px}nav button{text-align:left;border-radius:10px;padding:12px 16px;font-size:15px}nav .on{background:var(--sf);color:var(--dk)}}
+</style></head><body>
+<div id="app"></div><nav id="nav" hidden></nav><dialog id="dlg"></dialog>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbx8hV8OD_7zmdqarr5m48l5scJpedH2jjoa0HLteZKU5VknMVjz6WRnTfdcirbNv6RO/exec"; // isi setelah deploy Apps Script (lihat README)
+const $ = s => document.querySelector(s), n = x => Number(x) || 0, rp = x => "Rp " + n(x).toLocaleString("id-ID");
+const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const iso = d => new Date(d - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const today = () => iso(new Date()), tomorrow = () => iso(new Date(Date.now() + 864e5));
+let S = {toko: [], titipan: [], setoran: []}, tab = "Beranda";
+const TABS = ["Beranda", "Titipan", "Toko", "Rekap"];
+
+async function api(action, d = {}) {
+  if (API.startsWith("PASTE")) throw new Error("URL Apps Script belum diisi di index.html");
+  const r = await fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action, token: localStorage.tk, ...d})});
+  const j = await r.json();
+  if (j.error === "auth") { localStorage.removeItem("tk"); showLogin(); throw new Error("Sesi berakhir, masuk lagi"); }
+  if (!j.ok) throw new Error(j.error);
+  return j;
+}
+const put = (sheet, row) => api("save", {sheet, row}), del = (sheet, id) => api("del", {sheet, id});
+const tk = id => S.toko.find(t => t.id === id) || {nama: "(toko dihapus)", komisi: 0};
+const sisa = t => n(t.jumlah) - n(t.terjual);
+const owed = id => S.titipan.filter(t => t.tokoId === id).reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0);
+const paid = id => S.setoran.filter(s => s.tokoId === id).reduce((a, s) => a + n(s.jumlah), 0);
+
+function showLogin(msg = "") {
+  $("#nav").hidden = true;
+  $("#app").innerHTML = `<form id="login"><h1>Titip Kue</h1><p class="mut">Catat kue yang dititip, stok sisa, dan uang dari toko.</p>
+  <label>Kata sandi<input type="password" name="p" autocomplete="current-password" required></label>
+  <p class="err" role="alert">${h(msg)}</p><div class="bar"><button class="btn" style="width:100%">Masuk</button></div></form>`;
+  $("#login").onsubmit = async e => {
+    e.preventDefault();
+    try { const j = await api("login", {password: e.target.p.value}); localStorage.tk = j.token; load(); }
+    catch (x) { showLogin(x.message); }
+  };
+}
+async function load() {
+  try { S = (await api("all")).data; $("#nav").hidden = false; render(); } catch (x) { if (!$("#login")) alert(x.message); }
+}
+function render() {
+  $("#nav").innerHTML = TABS.map(t => `<button data-a="tab" data-id="${t}" class="${t === tab ? "on" : ""}">${t}</button>`).join("") + `<button data-a="out">Keluar</button>`;
+  $("#app").innerHTML = V[tab]();
+}
+const empty = (t, p, b, a) => `<div class="empty"><h2>${t}</h2><p>${p}</p><button class="btn" data-a="${a}">${b}</button></div>`;
+const item = t => {
+  const due = sisa(t) > 0 && t.kedaluwarsa && t.kedaluwarsa <= tomorrow();
+  const st = sisa(t) <= 0 ? '<span class="pill g">Habis terjual</span>' : due ? '<span class="pill w">Segera kedaluwarsa</span>' : '<span class="pill">Dijual</span>';
+  return `<div class="card"><div class="row"><div><b>${h(t.kue)}</b><div class="mut">${h(tk(t.tokoId).nama)} · Kedaluwarsa ${h(t.kedaluwarsa || "-")}</div></div>${st}</div>
+  <p class="mut" style="margin-top:8px">Dititip ${n(t.jumlah)} · Terjual ${n(t.terjual)} · Sisa <b style="color:var(--ink)">${sisa(t)}</b></p>
+  <div class="acts"><button class="btn sm" data-a="jual" data-id="${t.id}">Catat terjual</button><button class="btn sm ghost" data-a="eTit" data-id="${t.id}">Ubah</button><button class="btn sm danger" data-a="dTit" data-id="${t.id}">Hapus</button></div></div>`;
+};
+const V = {
+  Beranda() {
+    const act = S.titipan.filter(t => sisa(t) > 0), due = act.filter(t => t.kedaluwarsa && t.kedaluwarsa <= tomorrow());
+    const unpaid = S.toko.reduce((a, t) => a + Math.max(0, owed(t.id) - paid(t.id)), 0);
+    return `<h1>Beranda</h1><p class="mut">Ringkasan titipan Anda</p>
+    <div class="stats"><div class="card">Titipan aktif<b>${act.length}</b></div><div class="card">Kue terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b></div><div class="card">Belum dibayar toko<b>${rp(unpaid)}</b></div></div>
+    ${due.length ? `<h2 style="margin-top:24px">Segera jemput</h2>${due.map(item).join("")}` : ""}
+    <div class="top" style="margin-top:24px"><h2>Titipan aktif</h2><button class="btn sm" data-a="aTit">Titip Kue Baru</button></div>
+    ${act.length ? act.slice(0, 8).map(item).join("") : empty("Belum ada titipan", "Catat kue pertama yang Anda titip ke toko.", "Titip Kue Baru", "aTit")}`;
+  },
+  Titipan() {
+    const l = [...S.titipan].sort((a, b) => b.tglTitip.localeCompare(a.tglTitip));
+    return `<div class="top"><div><h1>Titipan</h1><p class="mut">Semua kue yang dititip ke toko</p></div><button class="btn" data-a="aTit">Titip Kue Baru</button></div>${l.length ? l.map(item).join("") : empty("Belum ada titipan", "Catat kue pertama yang Anda titip ke toko.", "Titip Kue Baru", "aTit")}`;
+  },
+  Toko() {
+    return `<div class="top"><div><h1>Toko</h1><p class="mut">Toko tempat kue Anda dititip</p></div><button class="btn" data-a="aToko">Tambah Toko</button></div>` +
+    (S.toko.length ? S.toko.map(t => `<div class="card"><b>${h(t.nama)}</b><div class="mut">${h(t.alamat || "Alamat belum diisi")}${t.hp ? " · " + h(t.hp) : ""}</div><div class="mut">Komisi ${n(t.komisi)}% · ${S.titipan.filter(x => x.tokoId === t.id && sisa(x) > 0).length} titipan aktif</div>
+    <div class="acts"><button class="btn sm ghost" data-a="eToko" data-id="${t.id}">Ubah</button><button class="btn sm danger" data-a="dToko" data-id="${t.id}">Hapus</button></div></div>`).join("") : empty("Belum ada toko", "Tambahkan toko tempat Anda menitip kue.", "Tambah Toko", "aToko"));
+  },
+  Rekap() {
+    const tot = S.toko.reduce((a, t) => a + owed(t.id), 0), pd = S.toko.reduce((a, t) => a + paid(t.id), 0);
+    return `<h1>Rekap</h1><p class="mut">Penjualan dan setoran per toko</p>
+    <div class="stats"><div class="card">Total harus diterima<b>${rp(tot)}</b></div><div class="card">Sudah diterima<b>${rp(pd)}</b></div></div>` +
+    (S.toko.length ? S.toko.map(t => { const o = owed(t.id), p = paid(t.id), s = o - p;
+      return `<div class="card"><div class="row"><b>${h(t.nama)}</b><span class="pill ${s <= 0 ? "g" : "w"}">${s <= 0 ? "Lunas" : "Belum lunas"}</span></div>
+      <p class="mut" style="margin-top:6px">Harus diterima ${rp(o)} · Diterima ${rp(p)}</p><p style="margin-top:4px">Sisa belum dibayar <b>${rp(Math.max(0, s))}</b></p>
+      <div class="acts"><button class="btn sm" data-a="bayar" data-id="${t.id}">Catat Pembayaran</button></div></div>`; }).join("") : empty("Belum ada toko", "Tambahkan toko dulu untuk melihat rekap.", "Tambah Toko", "aToko"));
+  }
+};
+function form(title, fields, v, save) {
+  const d = $("#dlg");
+  d.innerHTML = `<form><h2>${h(title)}</h2>${fields.map(f => `<label>${h(f.l)}${f.o ? `<select name="${f.k}">${f.o.map(o => `<option value="${h(o[0])}" ${o[0] == v[f.k] ? "selected" : ""}>${h(o[1])}</option>`).join("")}</select>`
+    : `<input name="${f.k}" type="${f.t || "text"}" value="${h(v[f.k] ?? "")}" ${f.r ? "required" : ""} ${f.t == "number" ? 'min="0" step="any" inputmode="decimal"' : ""}>`}</label>`).join("")}
+  <p class="err" role="alert"></p><div class="bar"><button type="button" class="btn ghost" data-a="x">Batal</button><button class="btn">Simpan</button></div></form>`;
+  d.querySelector("form").onsubmit = async e => {
+    e.preventDefault();
+    try { await save(Object.fromEntries(new FormData(e.target))); d.close(); await load(); } catch (x) { d.querySelector(".err").textContent = x.message; }
+  };
+  d.showModal();
+}
+const tokoForm = id => { const v = S.toko.find(t => t.id === id) || {};
+  form(id ? "Ubah Toko" : "Tambah Toko", [{k: "nama", l: "Nama toko", r: 1}, {k: "alamat", l: "Alamat"}, {k: "hp", l: "No. HP toko", t: "tel"}, {k: "komisi", l: "Komisi toko (%)", t: "number"}], v, o => put("Toko", {...v, ...o, id: v.id || uid()})); };
+const titForm = id => {
+  if (!S.toko.length) return alert("Tambahkan toko dulu di tab Toko.");
+  const v = S.titipan.find(t => t.id === id) || {tglTitip: today()};
+  form(id ? "Ubah Titipan" : "Titip Kue Baru", [{k: "tokoId", l: "Toko", o: S.toko.map(t => [t.id, t.nama])}, {k: "kue", l: "Nama kue", r: 1}, {k: "jumlah", l: "Jumlah", t: "number", r: 1},
+    {k: "hargaJual", l: "Harga jual (Rp)", t: "number"}, {k: "hargaTitip", l: "Harga titip (Rp)", t: "number", r: 1}, {k: "tglTitip", l: "Tanggal titip", t: "date", r: 1}, {k: "kedaluwarsa", l: "Kedaluwarsa", t: "date"}], v,
+    o => { if (n(o.jumlah) < n(v.terjual)) throw new Error("Jumlah tidak boleh kurang dari yang sudah terjual"); return put("Titipan", {terjual: 0, ...v, ...o, id: v.id || uid()}); });
+};
+const A = {
+  tab: id => { tab = id; render(); scrollTo(0, 0); }, x: () => $("#dlg").close(),
+  out: async () => { try { await api("logout"); } catch {} localStorage.removeItem("tk"); showLogin(); },
+  aToko: () => tokoForm(), eToko: id => tokoForm(id),
+  dToko: async id => { if (S.titipan.some(t => t.tokoId === id)) return alert("Toko ini masih punya titipan. Hapus titipannya dulu.");
+    if (confirm("Hapus toko ini?")) { await del("Toko", id); load(); } },
+  aTit: () => titForm(), eTit: id => titForm(id),
+  dTit: async id => { if (confirm("Hapus titipan ini? Tidak bisa dikembalikan.")) { await del("Titipan", id); load(); } },
+  jual: id => { const t = S.titipan.find(x => x.id === id);
+    form("Catat Terjual: " + t.kue, [{k: "tambah", l: `Tambahan terjual (sisa ${sisa(t)})`, t: "number", r: 1}], {}, o => {
+      if (n(o.tambah) > sisa(t)) throw new Error("Melebihi sisa di toko"); return put("Titipan", {...t, terjual: n(t.terjual) + n(o.tambah)}); }); },
+  bayar: id => form("Catat Pembayaran: " + tk(id).nama, [{k: "jumlah", l: "Jumlah dibayar (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}, {k: "cara", l: "Cara bayar", o: [["Tunai", "Tunai"], ["Transfer", "Transfer"]]}, {k: "catatan", l: "Catatan"}],
+    {tanggal: today()}, o => put("Setoran", {...o, id: uid(), tokoId: id}))
+};
+document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.id); });
+localStorage.tk ? load() : showLogin();
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script></body></html>
