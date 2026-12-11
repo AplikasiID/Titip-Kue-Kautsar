@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Titip Kue</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#B8481F"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#8FD6A4"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Titip Kue">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#FFF8F0;--ink:#2B1B14;--mut:#5A4338;--ac:#B8481F;--dk:#7A2E12;--sf:#F3E6D8;--bd:#E6D6C6;--red:#B3261E}
+:root{--bg:#F1FAF3;--ink:#12261A;--mut:#3F5A4A;--ac:#8FD6A4;--dk:#1F6B3A;--sf:#DDF3E3;--bd:#CBE6D3;--br:#5DB97A;--red:#B3261E}
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select{font:inherit;color:inherit}h1{margin:0 0 4px;font-size:26px;font-weight:800}h2{margin:0;font-size:18px;font-weight:800}p{margin:0}
-.mut{color:var(--mut);font-size:14px}a{color:var(--ac);font-weight:700}
+.mut{color:var(--mut);font-size:14px}a{color:var(--dk);font-weight:700}
 #app{min-height:100vh;padding:max(24px,env(safe-area-inset-top)) 20px 110px;max-width:760px;margin:auto}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--bd);padding:8px 0 max(12px,env(safe-area-inset-bottom))}
-nav button{background:none;border:0;padding:10px 12px;font-size:13px;font-weight:700;color:var(--mut);min-height:44px;cursor:pointer}nav .on{color:var(--ac)}
+nav button{background:none;border:0;padding:10px 12px;font-size:13px;font-weight:700;color:var(--mut);min-height:44px;cursor:pointer}nav .on{color:var(--dk)}
 .card{background:#fff;border-radius:14px;padding:14px 16px;margin-top:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}.stats .card{margin:0}.stats b{display:block;font-size:24px;font-weight:800}
 .pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--sf);color:var(--dk);white-space:nowrap}.pill.w{background:#FFE3B8;color:#7A3B00}.pill.g{background:#DDF0E4;color:#1F5C3A}.pill.r{background:#FDECEA;color:#8C1D18}
-.btn{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
-.btn.ghost{background:#fff;color:var(--dk);border:1.5px solid var(--ac)}.btn.sm{min-height:40px;padding:0 14px;font-size:14px}.btn.danger{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+.btn{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--ac);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--dk);border:1.5px solid var(--br)}.btn.sm{min-height:40px;padding:0 14px;font-size:14px}.btn.danger{background:#fff;color:var(--red);border:1.5px solid var(--red)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
 label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;margin-top:12px}
-input,select{height:48px;border:1.5px solid #8A7568;border-radius:12px;padding:0 14px;background:#fff;font-size:16px;width:100%}
-:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-dialog{border:0;border-radius:20px;padding:20px;width:min(440px,92vw);background:var(--bg)}dialog::backdrop{background:rgba(43,27,20,.55)}
+input,select{height:48px;border:1.5px solid #5F7D6B;border-radius:12px;padding:0 14px;background:#fff;font-size:16px;width:100%}
+:focus-visible{outline:3px solid var(--dk);outline-offset:2px}
+dialog{border:0;border-radius:20px;padding:20px;width:min(440px,92vw);background:var(--bg)}dialog::backdrop{background:rgba(18,38,26,.55)}
 .bar{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}.err{color:var(--red);font-weight:700;font-size:14px;margin-top:10px}
 .empty{text-align:center;padding:48px 16px}.empty p{margin:8px 0 18px;color:var(--mut)}
 #login{max-width:380px;margin:12vh auto 0}
