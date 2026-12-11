@@ -24,8 +24,26 @@ input,select{height:48px;border:1.5px solid #5F7D6B;border-radius:12px;padding:0
 dialog{border:0;border-radius:20px;padding:20px;width:min(440px,92vw);background:var(--bg)}dialog::backdrop{background:rgba(18,38,26,.55)}
 .bar{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}.err{color:var(--red);font-weight:700;font-size:14px;margin-top:10px}
 .empty{text-align:center;padding:48px 16px}.empty p{margin:8px 0 18px;color:var(--mut)}
-#login{max-width:380px;margin:12vh auto 0}
 @media(min-width:900px){#app{max-width:none;margin:0 0 0 240px;padding:40px 48px;max-width:960px}nav{top:0;right:auto;width:240px;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--bd);padding:32px 16px;gap:4px}nav button{text-align:left;border-radius:10px;padding:12px 16px;font-size:15px}nav .on{background:var(--sf);color:var(--dk)}}
+body.auth #app{margin:0;max-width:none;padding:0;min-height:100vh}
+.auth-wrap{display:flex;min-height:100vh;min-height:100dvh;background:var(--sf)}
+.auth-side{flex:1;padding:56px 72px;display:flex;flex-direction:column;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px;font-size:22px;font-weight:800}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--ac);display:flex;align-items:center;justify-content:center}
+.tag{display:none}
+.mid h1{margin:0;font-size:42px;line-height:1.15}.mid .hp{margin:16px 0 32px;font-size:17px;line-height:1.5;color:var(--mut);max-width:420px}
+.pts{display:flex;flex-direction:column;gap:16px}.pts div{display:flex;align-items:center;gap:12px;font-weight:600}
+.pts i{width:32px;height:32px;border-radius:99px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.foot{font-size:13px;color:var(--mut)}
+.auth-main{flex:1;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-card{width:100%;max-width:440px;background:#fff;border:1px solid var(--bd);border-radius:24px;padding:40px}
+.auth-card h2{font-size:28px}.auth-card .mut{font-size:15px;margin-top:6px}
+.pw{position:relative}.pw input{padding-right:124px;height:52px;border-radius:14px}
+.pw button{position:absolute;right:6px;top:6px;height:40px;padding:0 12px;border:0;background:none;color:var(--dk);font-weight:700;font-size:14px;cursor:pointer}
+.auth-card .btn{width:100%;min-height:52px;margin-top:20px;font-weight:800}
+.hint{margin-top:20px;font-size:13px;line-height:1.5;color:var(--mut)}
+.btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:899px){.auth-wrap{flex-direction:column}.auth-side{flex:none;align-items:center;text-align:center;padding:72px 24px 40px;justify-content:flex-start}.auth-side .brand{flex-direction:column;gap:18px;font-size:30px}.auth-side .logo{width:72px;height:72px;border-radius:20px}.mid,.foot{display:none}.tag{display:block;margin-top:6px;color:var(--mut);font-size:15px;line-height:1.5;max-width:280px}.auth-main{flex:1;background:#fff;border-radius:28px 28px 0 0;border-top:1px solid var(--bd);align-items:flex-start;padding:36px 24px 24px}.auth-card{border:0;border-radius:0;padding:0;max-width:none}}
 </style></head><body>
 <div id="app"></div><nav id="nav" hidden></nav><dialog id="dlg"></dialog>
 <script>
@@ -52,19 +70,32 @@ const sisa = t => n(t.jumlah) - n(t.terjual);
 const owed = id => S.titipan.filter(t => t.tokoId === id).reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0);
 const paid = id => S.setoran.filter(s => s.tokoId === id).reduce((a, s) => a + n(s.jumlah), 0);
 
+const ICON = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#12261A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12l-1.4 7.2a1 1 0 0 1-.8.8H8.2a1 1 0 0 1-.8-.8z"/><path d="M7 12a5 5 0 0 1 10 0"/><path d="M12 4v2"/></svg>';
+const CHK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F6B3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function showLogin(msg = "") {
   $("#nav").hidden = true;
-  $("#app").innerHTML = `<form id="login"><h1>Titip Kue</h1><p class="mut">Catat kue yang dititip, stok sisa, dan uang dari toko.</p>
-  <label>Kata sandi<input type="password" name="p" autocomplete="current-password" required></label>
-  <p class="err" role="alert">${h(msg)}</p><div class="bar"><button class="btn" style="width:100%">Masuk</button></div></form>`;
+  document.body.classList.add("auth");
+  $("#app").innerHTML = `<div class="auth-wrap"><aside class="auth-side">
+  <div class="brand"><div class="logo">${ICON}</div><span>Titip Kue</span></div>
+  <p class="tag">Catat kue yang dititip, stok sisa, dan uang dari toko.</p>
+  <div class="mid"><h1>Kue dititip, uang tercatat rapi.</h1><p class="hp">Satu tempat untuk mencatat titipan kue, stok sisa, dan setoran dari toko.</p>
+  <div class="pts"><div><i>${CHK}</i>Catat kue yang dititip ke setiap toko</div><div><i>${CHK}</i>Pantau stok sisa dan tanggal kedaluwarsa</div><div><i>${CHK}</i>Lihat uang yang belum dibayar toko</div></div></div>
+  <p class="foot">Data tersimpan di Google Sheets Anda.</p></aside>
+  <main class="auth-main"><form id="login" class="auth-card"><h2>Masuk</h2><p class="mut">Masukkan kata sandi untuk membuka catatan Anda.</p>
+  <label>Kata sandi<span class="pw"><input type="password" name="p" autocomplete="current-password" required><button type="button" id="eye" data-a="eye">Tampilkan</button></span></label>
+  <p class="err" role="alert">${h(msg)}</p><button class="btn">Masuk</button>
+  <p class="hint">Lupa kata sandi? Atur ulang lewat menu <b>Titip Kue &gt; Atur kata sandi</b> di Google Spreadsheet Anda.</p></form></main></div>`;
   $("#login").onsubmit = async e => {
     e.preventDefault();
-    try { const j = await api("login", {password: e.target.p.value}); localStorage.tk = j.token; load(); }
+    const f = e.target, btn = f.querySelector(".btn");
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "Memeriksa...";
+    try { const j = await api("login", {password: f.p.value}); localStorage.tk = j.token; load(); }
     catch (x) { showLogin(x.message); }
   };
 }
 async function load() {
-  try { S = (await api("all")).data; $("#nav").hidden = false; render(); } catch (x) { if (!$("#login")) alert(x.message); }
+  try { S = (await api("all")).data; document.body.classList.remove("auth"); $("#nav").hidden = false; render(); } catch (x) { if (!$("#login")) alert(x.message); }
 }
 function render() {
   $("#nav").innerHTML = TABS.map(t => `<button data-a="tab" data-id="${t}" class="${t === tab ? "on" : ""}">${t}</button>`).join("") + `<button data-a="out">Keluar</button>`;
@@ -114,20 +145,24 @@ function form(title, fields, v, save) {
   <p class="err" role="alert"></p><div class="bar"><button type="button" class="btn ghost" data-a="x">Batal</button><button class="btn">Simpan</button></div></form>`;
   d.querySelector("form").onsubmit = async e => {
     e.preventDefault();
-    try { await save(Object.fromEntries(new FormData(e.target))); d.close(); await load(); } catch (x) { d.querySelector(".err").textContent = x.message; }
+    const f = e.target; if (f.dataset.busy) return;
+    f.dataset.busy = "1"; const bs = f.querySelectorAll("button"); bs.forEach(b => b.disabled = true);
+    try { await save(Object.fromEntries(new FormData(f))); d.close(); await load(); }
+    catch (x) { d.querySelector(".err").textContent = x.message; f.dataset.busy = ""; bs.forEach(b => b.disabled = false); }
   };
   d.showModal();
 }
-const tokoForm = id => { const v = S.toko.find(t => t.id === id) || {};
-  form(id ? "Ubah Toko" : "Tambah Toko", [{k: "nama", l: "Nama toko", r: 1}, {k: "alamat", l: "Alamat"}, {k: "hp", l: "No. HP toko", t: "tel"}, {k: "komisi", l: "Komisi toko (%)", t: "number"}], v, o => put("Toko", {...v, ...o, id: v.id || uid()})); };
+const tokoForm = id => { const v = S.toko.find(t => t.id === id) || {}, nid = uid();
+  form(id ? "Ubah Toko" : "Tambah Toko", [{k: "nama", l: "Nama toko", r: 1}, {k: "alamat", l: "Alamat"}, {k: "hp", l: "No. HP toko", t: "tel"}, {k: "komisi", l: "Komisi toko (%)", t: "number"}], v, o => put("Toko", {...v, ...o, id: v.id || nid})); };
 const titForm = id => {
   if (!S.toko.length) return alert("Tambahkan toko dulu di tab Toko.");
-  const v = S.titipan.find(t => t.id === id) || {tglTitip: today()};
+  const v = S.titipan.find(t => t.id === id) || {tglTitip: today()}, nid = uid();
   form(id ? "Ubah Titipan" : "Titip Kue Baru", [{k: "tokoId", l: "Toko", o: S.toko.map(t => [t.id, t.nama])}, {k: "kue", l: "Nama kue", r: 1}, {k: "jumlah", l: "Jumlah", t: "number", r: 1},
     {k: "hargaJual", l: "Harga jual (Rp)", t: "number"}, {k: "hargaTitip", l: "Harga titip (Rp)", t: "number", r: 1}, {k: "tglTitip", l: "Tanggal titip", t: "date", r: 1}, {k: "kedaluwarsa", l: "Kedaluwarsa", t: "date"}], v,
-    o => { if (n(o.jumlah) < n(v.terjual)) throw new Error("Jumlah tidak boleh kurang dari yang sudah terjual"); return put("Titipan", {terjual: 0, ...v, ...o, id: v.id || uid()}); });
+    o => { if (n(o.jumlah) < n(v.terjual)) throw new Error("Jumlah tidak boleh kurang dari yang sudah terjual"); return put("Titipan", {terjual: 0, ...v, ...o, id: v.id || nid}); });
 };
 const A = {
+  eye: () => { const i = $("#login input"), b = $("#eye"), s = i.type === "password"; i.type = s ? "text" : "password"; b.textContent = s ? "Sembunyikan" : "Tampilkan"; },
   tab: id => { tab = id; render(); scrollTo(0, 0); }, x: () => $("#dlg").close(),
   out: async () => { try { await api("logout"); } catch {} localStorage.removeItem("tk"); showLogin(); },
   aToko: () => tokoForm(), eToko: id => tokoForm(id),
@@ -138,8 +173,8 @@ const A = {
   jual: id => { const t = S.titipan.find(x => x.id === id);
     form("Catat Terjual: " + t.kue, [{k: "tambah", l: `Tambahan terjual (sisa ${sisa(t)})`, t: "number", r: 1}], {}, o => {
       if (n(o.tambah) > sisa(t)) throw new Error("Melebihi sisa di toko"); return put("Titipan", {...t, terjual: n(t.terjual) + n(o.tambah)}); }); },
-  bayar: id => form("Catat Pembayaran: " + tk(id).nama, [{k: "jumlah", l: "Jumlah dibayar (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}, {k: "cara", l: "Cara bayar", o: [["Tunai", "Tunai"], ["Transfer", "Transfer"]]}, {k: "catatan", l: "Catatan"}],
-    {tanggal: today()}, o => put("Setoran", {...o, id: uid(), tokoId: id}))
+  bayar: id => { const nid = uid(); return form("Catat Pembayaran: " + tk(id).nama, [{k: "jumlah", l: "Jumlah dibayar (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}, {k: "cara", l: "Cara bayar", o: [["Tunai", "Tunai"], ["Transfer", "Transfer"]]}, {k: "catatan", l: "Catatan"}],
+    {tanggal: today()}, o => put("Setoran", {...o, id: nid, tokoId: id})); }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.id); });
 localStorage.tk ? load() : showLogin();
