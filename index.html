@@ -43,7 +43,18 @@ body.auth #app{margin:0;max-width:none;padding:0;min-height:100vh}
 .auth-card .btn{width:100%;min-height:52px;margin-top:20px;font-weight:800}
 .hint{margin-top:20px;font-size:13px;line-height:1.5;color:var(--mut)}
 .btn:disabled{opacity:.6;cursor:wait}
+.alarm{background:#FFE3B8;color:#4A2400;border-radius:14px;padding:14px 16px;margin-top:12px}.alarm b{font-weight:800}
 @media(max-width:899px){.auth-wrap{flex-direction:column}.auth-side{flex:none;align-items:center;text-align:center;padding:72px 24px 40px;justify-content:flex-start}.auth-side .brand{flex-direction:column;gap:18px;font-size:30px}.auth-side .logo{width:72px;height:72px;border-radius:20px}.mid,.foot{display:none}.tag{display:block;margin-top:6px;color:var(--mut);font-size:15px;line-height:1.5;max-width:280px}.auth-main{flex:1;background:#fff;border-radius:28px 28px 0 0;border-top:1px solid var(--bd);align-items:flex-start;padding:36px 24px 24px}.auth-card{border:0;border-radius:0;padding:0;max-width:none}}
+.seg{display:inline-flex;background:var(--sf);border-radius:14px;padding:4px;gap:4px}.seg button{min-height:44px;padding:0 20px;border:0;border-radius:11px;background:transparent;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.seg button.on{background:#fff;color:var(--dk)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--bd);background:#fff;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.chip.on{border-color:#3E9E5F;background:var(--sf);color:var(--dk)}
+.top2{margin-top:16px}.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.gcols{display:grid;gap:12px;margin-top:12px}.gcols .card{margin:0}.meter{margin-top:6px;height:10px;border-radius:99px;background:var(--sf)}.meter i{display:block;height:10px;border-radius:99px;background:#3E9E5F}
+.gh{margin:16px 0 8px;font-size:14px;font-weight:800}.rcards .card{padding:12px 16px;margin-top:8px}.rk{display:flex;align-items:center;gap:8px;min-width:0}.rk b{overflow-wrap:anywhere}
+.pill.n{background:#EAF0EC;color:var(--mut)}
+.rtab{display:none}
+.t{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;overflow:clip;background:#fff;border:1px solid var(--bd);border-radius:14px}.t th{text-align:left;padding:12px;font-size:12px;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--bd)}.t td{padding:14px 12px;font-size:14px;border-bottom:1px solid var(--bd);overflow-wrap:anywhere}.t tbody tr:last-child td{border-bottom:0}
+@media(max-width:899px){nav button{padding:10px 6px;font-size:12px;flex:1}}
+@media(min-width:900px){.gcols{grid-template-columns:2fr 1fr;gap:16px}.rcards{display:none}.rtab{display:block}}
 </style></head><body>
 <div id="app"></div><nav id="nav" hidden></nav><dialog id="dlg"></dialog>
 <script>
@@ -53,8 +64,8 @@ const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;"
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const iso = d => new Date(d - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const today = () => iso(new Date()), tomorrow = () => iso(new Date(Date.now() + 864e5));
-let S = {toko: [], titipan: [], setoran: []}, tab = "Beranda";
-const TABS = ["Beranda", "Titipan", "Toko", "Rekap"];
+let S = {toko: [], titipan: [], setoran: [], jual: []}, tab = "Beranda";
+const TABS = ["Beranda", "Titipan", "Toko", "Rekap", "Grafik"];
 
 async function api(action, d = {}) {
   if (API.startsWith("PASTE")) throw new Error("URL Apps Script belum diisi di index.html");
@@ -95,7 +106,7 @@ function showLogin(msg = "") {
   };
 }
 async function load() {
-  try { S = (await api("all")).data; document.body.classList.remove("auth"); $("#nav").hidden = false; render(); } catch (x) { if (!$("#login")) alert(x.message); }
+  try { S = (await api("all")).data; S.jual = S.jual || []; document.body.classList.remove("auth"); $("#nav").hidden = false; render(); tick(); } catch (x) { if (!$("#login")) alert(x.message); }
 }
 function render() {
   $("#nav").innerHTML = TABS.map(t => `<button data-a="tab" data-id="${t}" class="${t === tab ? "on" : ""}">${t}</button>`).join("") + `<button data-a="out">Keluar</button>`;
@@ -109,11 +120,87 @@ const item = t => {
   <p class="mut" style="margin-top:8px">Dititip ${n(t.jumlah)} · Terjual ${n(t.terjual)} · Sisa <b style="color:var(--ink)">${sisa(t)}</b></p>
   <div class="acts"><button class="btn sm" data-a="jual" data-id="${t.id}">Catat terjual</button><button class="btn sm ghost" data-a="eTit" data-id="${t.id}">Ubah</button><button class="btn sm danger" data-a="dTit" data-id="${t.id}">Hapus</button></div></div>`;
 };
+// Pengingat jam tutup toko (berjalan selama aplikasi terbuka)
+const jamKe = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t.jamTutup || ""); if (!m) return null; const d = new Date(); return n(m[1]) * 60 + n(m[2]) - (d.getHours() * 60 + d.getMinutes()); };
+const lama = m => m >= 60 ? Math.floor(m / 60) + " jam" + (m % 60 ? " " + (m % 60) + " menit" : "") : m + " menit";
+const alarms = () => S.toko.map(t => ({t, m: jamKe(t), a: S.titipan.filter(x => x.tokoId === t.id && sisa(x) > 0).length}))
+  .filter(x => x.m != null && x.m > 0 && x.m <= (n(x.t.ingat) || 60) && x.a > 0);
+const alarmHtml = al => al.map(x => `<div class="alarm" role="alert"><b>${h(x.t.nama)} tutup ${h(x.t.jamTutup)}</b> · ${lama(x.m)} lagi. Ada ${x.a} titipan aktif, jemput kue sisa atau tagih uangnya.</div>`).join("");
+const notifHtml = () => window.Notification && Notification.permission === "default"
+  ? `<div class="card row"><span class="mut">Aktifkan notifikasi agar ada bunyi pengingat saat aplikasi terbuka.</span><button class="btn sm" data-a="notif">Aktifkan</button></div>` : "";
+function tick() {
+  if ($("#nav").hidden) return;
+  const al = alarms(), box = $("#alarm"); if (box) box.innerHTML = alarmHtml(al);
+  if (!window.Notification || Notification.permission !== "granted") return;
+  al.forEach(x => {
+    const k = "al_" + x.t.id + "_" + today(); if (localStorage[k]) return; localStorage[k] = 1;
+    const ttl = x.t.nama + " tutup " + x.t.jamTutup, opt = {body: "Tinggal " + lama(x.m) + ". Ada " + x.a + " titipan aktif.", icon: "icon-192.png", tag: k, requireInteraction: true};
+    (navigator.serviceWorker ? navigator.serviceWorker.ready.then(r => r.showNotification(ttl, opt)) : Promise.reject()).catch(() => { try { new Notification(ttl, opt); } catch {} });
+  });
+}
+setInterval(tick, 30000);
+
+// Grafik & riwayat penjualan
+let gView = "Grafik", gDays = 7, gFilter = "Semua";
+const HARI = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"], BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const tglId = s => { const d = new Date(s + "T00:00:00"); return HARI[d.getDay()] + " " + d.getDate() + " " + BLN[d.getMonth()]; };
+const judulHari = s => s === today() ? "Hari ini · " + tglId(s) : s === iso(new Date(Date.now() - 864e5)) ? "Kemarin · " + tglId(s) : tglId(s);
+const stamp = () => { const d = new Date(), p = x => String(x).padStart(2, "0"); return today() + " " + p(d.getHours()) + ":" + p(d.getMinutes()); };
+const dayList = N => Array.from({length: N}, (_, i) => iso(new Date(Date.now() - (N - 1 - i) * 864e5)));
+const seg = (items, on, act) => `<div class="seg">${items.map(([id, t]) => `<button data-a="${act}" data-id="${id}" class="${String(id) === String(on) ? "on" : ""}">${t}</button>`).join("")}</div>`;
+const chartW = () => {
+  const wide = innerWidth >= 900, box = wide ? Math.min(innerWidth - 240, 960) - 96 : innerWidth - 40;
+  return Math.max(240, Math.min(800, wide ? (box - 16) * 2 / 3 - 32 : box - 32));
+};
+function chartSvg(vals, labels, w, every, total) {
+  const H = 210, top = 24, base = H - 26, ph = base - top, mx = Math.max(...vals, 1), slot = w / vals.length, bw = Math.min(40, Math.max(8, slot * .62));
+  let o = [0, .5, 1].map(g => `<line x1="0" x2="${w}" y1="${base - ph * g}" y2="${base - ph * g}" stroke="#CBE6D3"/>`).join("");
+  vals.forEach((v, i) => {
+    const x = slot * i + (slot - bw) / 2, hh = ph * v / mx, y = base - hh, hi = v > 0 && v === mx;
+    o += `<rect x="${x}" y="${y}" width="${bw}" height="${hh}" rx="4" fill="${hi ? "#1F6B3A" : "#3E9E5F"}"/>`;
+    if (v > 0 && (vals.length <= 7 || hi)) o += `<text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#12261A">${v}</text>`;
+    if (i % every === 0) o += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#3F5A4A">${h(labels[i])}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${H}" width="100%" role="img" aria-label="Grafik batang kue terjual per hari, total ${total} kue">${o}</svg>`;
+}
+const rangeSeg = () => seg([[7, "7 Hari"], [30, "30 Hari"]], gDays, "gr");
+function grafikBody(N) {
+  const days = dayList(N), from = days[0], per = Object.fromEntries(days.map(d => [d, 0])), byToko = {};
+  S.jual.forEach(j => { const d = String(j.waktu).slice(0, 10); if (d in per) { per[d] += n(j.jumlah); byToko[j.tokoId] = (byToko[j.tokoId] || 0) + n(j.jumlah); } });
+  const vals = days.map(d => per[d]), total = vals.reduce((a, b) => a + b, 0);
+  const uang = S.setoran.filter(s => { const d = String(s.tanggal).slice(0, 10); return d >= from && d <= today(); }).reduce((a, s) => a + n(s.jumlah), 0);
+  const labels = days.map(d => N <= 7 ? HARI[new Date(d + "T00:00:00").getDay()] : String(n(d.slice(8))));
+  const rows = Object.entries(byToko).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = rows.length ? rows[0][1] : 1;
+  return `<div class="top2">${rangeSeg()}</div>
+  <div class="stats"><div class="card">Kue terjual<b>${total}</b></div><div class="card">Uang diterima<b>${rp(uang)}</b></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} kue</b></div></div>
+  <div class="gcols"><div class="card"><b>Kue terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), N <= 7 ? 1 : 5, total)}</div></div>
+  <div class="card"><b>Terlaris per toko</b>${rows.length ? rows.map(([id, v]) => `<div style="margin-top:14px"><div class="row" style="font-size:14px"><span style="font-weight:600">${h(tk(id).nama)}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.round(100 * v / mx)}%"></i></div></div>`).join("") : `<p class="mut" style="margin-top:8px">Belum ada penjualan tercatat.</p>`}</div></div>
+  ${S.jual.length ? "" : `<p class="mut" style="margin-top:12px">Grafik terisi setelah Anda memakai tombol Catat terjual.</p>`}`;
+}
+const PK = {Terjual: "g", Pembayaran: "w", Dititip: "n"};
+function riwayatBody(N) {
+  const from = dayList(N)[0];
+  let ev = [];
+  S.jual.forEach(j => ev.push({d: String(j.waktu).slice(0, 10), tm: String(j.waktu).slice(11, 16), k: "Terjual", title: `${j.kue} · ${n(j.jumlah)}`, ket: `${j.kue} · ${n(j.jumlah)} kue`, toko: tk(j.tokoId).nama, nilai: n(j.jumlah) * n(j.hargaTitip), sub: rp(n(j.jumlah) * n(j.hargaTitip))}));
+  S.setoran.forEach(s => ev.push({d: String(s.tanggal).slice(0, 10), tm: "", k: "Pembayaran", title: rp(s.jumlah), ket: s.cara || "-", toko: tk(s.tokoId).nama, nilai: n(s.jumlah), sub: s.cara || ""}));
+  S.titipan.forEach(t => ev.push({d: String(t.tglTitip).slice(0, 10), tm: "", k: "Dititip", title: `${t.kue} · ${n(t.jumlah)}`, ket: `${t.kue} · ${n(t.jumlah)} kue`, toko: tk(t.tokoId).nama, nilai: null, sub: ""}));
+  ev = ev.filter(e => e.d >= from && e.d <= today() && (gFilter === "Semua" || e.k === gFilter));
+  ev.sort((a, b) => (b.d + " " + (b.tm || "00:00")).localeCompare(a.d + " " + (a.tm || "00:00")));
+  ev = ev.slice(0, 300);
+  const groups = []; ev.forEach(e => { const g = groups[groups.length - 1]; g && g.d === e.d ? g.es.push(e) : groups.push({d: e.d, es: [e]}); });
+  const kartu = e => `<div class="card"><div class="row"><div class="rk"><span class="pill ${PK[e.k]}">${e.k}</span><b>${h(e.title)}</b></div><span class="mut">${h(e.tm.replace(":", ".") || "")}</span></div><div class="mut" style="margin-top:6px">${[h(e.toko), h(e.sub)].filter(Boolean).join(" · ")}</div></div>`;
+  const tabel = es => `<table class="t"><thead><tr><th scope="col" style="width:12%">Waktu</th><th scope="col" style="width:16%">Jenis</th><th scope="col" style="width:30%">Keterangan</th><th scope="col" style="width:24%">Toko</th><th scope="col" style="width:18%;text-align:right">Nilai</th></tr></thead><tbody>${es.map(e => `<tr><td>${h(e.tm.replace(":", ".") || "-")}</td><td><span class="pill ${PK[e.k]}">${e.k}</span></td><td>${h(e.ket)}</td><td>${h(e.toko)}</td><td style="text-align:right">${e.nilai != null ? `<b>${rp(e.nilai)}</b>` : "-"}</td></tr>`).join("")}</tbody></table>`;
+  return `<div class="bar2"><div class="chips">${["Semua", "Terjual", "Pembayaran", "Dititip"].map(c => `<button class="chip ${c === gFilter ? "on" : ""}" data-a="gf" data-id="${c}">${c}</button>`).join("")}</div>${rangeSeg()}</div>` +
+    (groups.length ? groups.map(g => `<div class="gh">${h(judulHari(g.d))}</div><div class="rcards">${g.es.map(kartu).join("")}</div><div class="rtab">${tabel(g.es)}</div>`).join("")
+      : `<div class="empty"><h2>Belum ada riwayat</h2><p>Catatan muncul setelah Anda mencatat kue terjual, pembayaran, atau titipan baru.</p></div>`);
+}
+addEventListener("resize", () => { if (tab === "Grafik" && !$("#nav").hidden) render(); });
+
 const V = {
   Beranda() {
     const act = S.titipan.filter(t => sisa(t) > 0), due = act.filter(t => t.kedaluwarsa && t.kedaluwarsa <= tomorrow());
     const unpaid = S.toko.reduce((a, t) => a + Math.max(0, owed(t.id) - paid(t.id)), 0);
-    return `<h1>Beranda</h1><p class="mut">Ringkasan titipan Anda</p>
+    return `<h1>Beranda</h1><p class="mut">Ringkasan titipan Anda</p><div id="alarm">${alarmHtml(alarms())}</div>${notifHtml()}
     <div class="stats"><div class="card">Titipan aktif<b>${act.length}</b></div><div class="card">Kue terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b></div><div class="card">Belum dibayar toko<b>${rp(unpaid)}</b></div></div>
     ${due.length ? `<h2 style="margin-top:24px">Segera jemput</h2>${due.map(item).join("")}` : ""}
     <div class="top" style="margin-top:24px"><h2>Titipan aktif</h2><button class="btn sm" data-a="aTit">Titip Kue Baru</button></div>
@@ -125,8 +212,11 @@ const V = {
   },
   Toko() {
     return `<div class="top"><div><h1>Toko</h1><p class="mut">Toko tempat kue Anda dititip</p></div><button class="btn" data-a="aToko">Tambah Toko</button></div>` +
-    (S.toko.length ? S.toko.map(t => `<div class="card"><b>${h(t.nama)}</b><div class="mut">${h(t.alamat || "Alamat belum diisi")}${t.hp ? " · " + h(t.hp) : ""}</div><div class="mut">Komisi ${n(t.komisi)}% · ${S.titipan.filter(x => x.tokoId === t.id && sisa(x) > 0).length} titipan aktif</div>
+    (S.toko.length ? S.toko.map(t => `<div class="card"><b>${h(t.nama)}</b><div class="mut">${h(t.alamat || "Alamat belum diisi")}${t.hp ? " · " + h(t.hp) : ""}</div><div class="mut">Komisi ${n(t.komisi)}% · ${S.titipan.filter(x => x.tokoId === t.id && sisa(x) > 0).length} titipan aktif${t.jamTutup ? " · Tutup " + h(t.jamTutup) : ""}</div>
     <div class="acts"><button class="btn sm ghost" data-a="eToko" data-id="${t.id}">Ubah</button><button class="btn sm danger" data-a="dToko" data-id="${t.id}">Hapus</button></div></div>`).join("") : empty("Belum ada toko", "Tambahkan toko tempat Anda menitip kue.", "Tambah Toko", "aToko"));
+  },
+  Grafik() {
+    return `<h1>Grafik</h1><div style="margin-top:12px">${seg([["Grafik", "Grafik"], ["Riwayat", "Riwayat"]], gView, "gv")}</div>` + (gView === "Grafik" ? grafikBody(gDays) : riwayatBody(gDays));
   },
   Rekap() {
     const tot = S.toko.reduce((a, t) => a + owed(t.id), 0), pd = S.toko.reduce((a, t) => a + paid(t.id), 0);
@@ -152,8 +242,8 @@ function form(title, fields, v, save) {
   };
   d.showModal();
 }
-const tokoForm = id => { const v = S.toko.find(t => t.id === id) || {}, nid = uid();
-  form(id ? "Ubah Toko" : "Tambah Toko", [{k: "nama", l: "Nama toko", r: 1}, {k: "alamat", l: "Alamat"}, {k: "hp", l: "No. HP toko", t: "tel"}, {k: "komisi", l: "Komisi toko (%)", t: "number"}], v, o => put("Toko", {...v, ...o, id: v.id || nid})); };
+const tokoForm = id => { const v = S.toko.find(t => t.id === id) || {ingat: 60}, nid = uid();
+  form(id ? "Ubah Toko" : "Tambah Toko", [{k: "nama", l: "Nama toko", r: 1}, {k: "alamat", l: "Alamat"}, {k: "hp", l: "No. HP toko", t: "tel"}, {k: "komisi", l: "Komisi toko (%)", t: "number"}, {k: "jamTutup", l: "Jam tutup toko", t: "time"}, {k: "ingat", l: "Ingatkan sebelum tutup (menit)", t: "number"}], v, o => put("Toko", {...v, ...o, id: v.id || nid})); };
 const titForm = id => {
   if (!S.toko.length) return alert("Tambahkan toko dulu di tab Toko.");
   const v = S.titipan.find(t => t.id === id) || {tglTitip: today()}, nid = uid();
@@ -162,6 +252,8 @@ const titForm = id => {
     o => { if (n(o.jumlah) < n(v.terjual)) throw new Error("Jumlah tidak boleh kurang dari yang sudah terjual"); return put("Titipan", {terjual: 0, ...v, ...o, id: v.id || nid}); });
 };
 const A = {
+  gv: id => { gView = id; render(); }, gr: id => { gDays = n(id); render(); }, gf: id => { gFilter = id; render(); },
+  notif: async () => { try { await Notification.requestPermission(); } catch {} render(); },
   eye: () => { const i = $("#login input"), b = $("#eye"), s = i.type === "password"; i.type = s ? "text" : "password"; b.textContent = s ? "Sembunyikan" : "Tampilkan"; },
   tab: id => { tab = id; render(); scrollTo(0, 0); }, x: () => $("#dlg").close(),
   out: async () => { try { await api("logout"); } catch {} localStorage.removeItem("tk"); showLogin(); },
@@ -170,9 +262,9 @@ const A = {
     if (confirm("Hapus toko ini?")) { await del("Toko", id); load(); } },
   aTit: () => titForm(), eTit: id => titForm(id),
   dTit: async id => { if (confirm("Hapus titipan ini? Tidak bisa dikembalikan.")) { await del("Titipan", id); load(); } },
-  jual: id => { const t = S.titipan.find(x => x.id === id);
+  jual: id => { const t = S.titipan.find(x => x.id === id), jid = uid();
     form("Catat Terjual: " + t.kue, [{k: "tambah", l: `Tambahan terjual (sisa ${sisa(t)})`, t: "number", r: 1}], {}, o => {
-      if (n(o.tambah) > sisa(t)) throw new Error("Melebihi sisa di toko"); return put("Titipan", {...t, terjual: n(t.terjual) + n(o.tambah)}); }); },
+      if (!(n(o.tambah) > 0)) throw new Error("Isi jumlah lebih dari 0"); if (n(o.tambah) > sisa(t)) throw new Error("Melebihi sisa di toko"); return api("jual", {id, tambah: n(o.tambah), jid, waktu: stamp()}); }); },
   bayar: id => { const nid = uid(); return form("Catat Pembayaran: " + tk(id).nama, [{k: "jumlah", l: "Jumlah dibayar (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}, {k: "cara", l: "Cara bayar", o: [["Tunai", "Tunai"], ["Transfer", "Transfer"]]}, {k: "catatan", l: "Catatan"}],
     {tanggal: today()}, o => put("Setoran", {...o, id: nid, tokoId: id})); }
 };
