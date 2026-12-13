@@ -212,6 +212,7 @@ let gView = "Grafik", gDays = 7, gFilter = "Semua";
 const HARI = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"], BLN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 const tglId = s => { const d = new Date(s + "T00:00:00"); return HARI[d.getDay()] + " " + d.getDate() + " " + BLN[d.getMonth()]; };
 const judulHari = s => s === today() ? "Hari ini · " + tglId(s) : s === iso(new Date(Date.now() - 864e5)) ? "Kemarin · " + tglId(s) : tglId(s);
+const nowJam = () => { const d = new Date(), p = x => String(x).padStart(2, "0"); return p(d.getHours()) + ":" + p(d.getMinutes()); };
 const stamp = () => { const d = new Date(), p = x => String(x).padStart(2, "0"); return today() + " " + p(d.getHours()) + ":" + p(d.getMinutes()); };
 const dayList = N => Array.from({length: N}, (_, i) => iso(new Date(Date.now() - (N - 1 - i) * 864e5)));
 const seg = (items, on, act, cls = "") => `<div class="seg ${cls}">${items.map(([id, t]) => `<button data-a="${act}" data-id="${id}" class="${String(id) === String(on) ? "on" : ""}">${t}</button>`).join("")}</div>`;
@@ -252,8 +253,8 @@ function riwayatBody(N) {
   const from = dayList(N)[0];
   let ev = [];
   S.jual.filter(j => n(j.jumlah) > 0).forEach(j => ev.push({d: String(j.waktu).slice(0, 10), tm: String(j.waktu).slice(11, 16), k: "Terjual", title: `${j.kue} · ${n(j.jumlah)}`, ket: `${j.kue} · ${n(j.jumlah)} kue`, toko: tk(j.tokoId).nama, nilai: n(j.jumlah) * n(j.hargaTitip), sub: rp(n(j.jumlah) * n(j.hargaTitip))}));
-  S.setoran.forEach(s => ev.push({d: String(s.tanggal).slice(0, 10), tm: "", k: "Pembayaran", title: rp(s.jumlah), ket: s.cara || "-", toko: tk(s.tokoId).nama, nilai: n(s.jumlah), sub: s.cara || ""}));
-  S.titipan.forEach(t => ev.push({d: String(t.tglTitip).slice(0, 10), tm: "", k: "Dititip", title: `${t.kue} · ${n(t.jumlah)}`, ket: `${t.kue} · ${n(t.jumlah)} kue`, toko: tk(t.tokoId).nama, nilai: null, sub: ""}));
+  S.setoran.forEach(s => ev.push({d: String(s.tanggal).slice(0, 10), tm: s.jam || "", k: "Pembayaran", title: rp(s.jumlah), ket: s.cara || "-", toko: tk(s.tokoId).nama, nilai: n(s.jumlah), sub: s.cara || ""}));
+  S.titipan.forEach(t => ev.push({d: String(t.tglTitip).slice(0, 10), tm: t.jam || "", k: "Dititip", title: `${t.kue} · ${n(t.jumlah)}`, ket: `${t.kue} · ${n(t.jumlah)} kue`, toko: tk(t.tokoId).nama, nilai: null, sub: ""}));
   ev = ev.filter(e => e.d >= from && e.d <= today() && (gFilter === "Semua" || e.k === gFilter));
   ev.sort((a, b) => (b.d + " " + (b.tm || "00:00")).localeCompare(a.d + " " + (a.tm || "00:00")));
   ev = ev.slice(0, 300);
@@ -411,7 +412,7 @@ const titForm = (id, preset) => {
   form(id ? "Ubah Titipan" : "Titip Kue Baru", [{k: "tokoId", l: "Toko", o: S.toko.map(t => [t.id, t.nama])}, {k: "kue", l: "Nama kue", r: 1, list: "kueList"}, {k: "jumlah", l: "Jumlah dititip", t: "number", r: 1},
     {k: "hargaJual", l: "Harga jual di toko (Rp)", t: "number"}, {k: "hargaTitip", l: "Harga titip (Rp)", t: "number", r: 1}, {k: "modal", l: "Harga modal per kue (Rp, boleh kosong)", t: "number"}, {k: "tglTitip", l: "Tanggal titip", t: "date", r: 1}, {k: "kedaluwarsa", l: "Kedaluwarsa (boleh kosong)", t: "date"}], v,
     o => { if (id && n(o.jumlah) < n(v.terjual)) throw new Error("Jumlah tidak boleh kurang dari yang sudah terjual"); const pl = id && v.status === "selesai" ? {pulang: String(n(o.jumlah) - n(v.terjual))} : {};
-      return put("Titipan", {terjual: 0, status: "", pulang: "", ...v, ...o, ...pl, id: v.id || nid}); },
+      return put("Titipan", {terjual: 0, status: "", pulang: "", ...v, ...o, ...pl, jam: v.jam || nowJam(), id: v.id || nid}); },
     {html: `<datalist id="kueList">${S.kue.map(k => `<option value="${h(k.nama)}">`).join("")}</datalist>`, after: (d, f) => {
       if (id) return;
       const fill = () => { const nama = f.kue.value.trim().toLowerCase(); if (!nama) return;
@@ -531,7 +532,7 @@ const A = {
   dKue: async id => { if (confirm("Hapus kue ini dari daftar? Titipan yang sudah ada tidak terpengaruh.")) afterSave(await del("Kue", id)); },
   aTit: () => titForm(), eTit: id => titForm(id),
   ulang: id => { const t = S.titipan.find(x => x.id === id), off = t.kedaluwarsa && t.tglTitip ? Math.round((new Date(t.kedaluwarsa) - new Date(t.tglTitip)) / 864e5) : null;
-    titForm(null, {...t, id: undefined, terjual: 0, status: "", pulang: "", tglTitip: today(), kedaluwarsa: off != null ? iso(new Date(Date.now() + off * 864e5)) : ""}); },
+    titForm(null, {...t, id: undefined, terjual: 0, status: "", pulang: "", jam: "", tglTitip: today(), kedaluwarsa: off != null ? iso(new Date(Date.now() + off * 864e5)) : ""}); },
   dTit: async id => { const t = S.titipan.find(x => x.id === id), uang = n(t.terjual) * n(t.hargaTitip);
     const ok = pending(t) && !n(t.terjual) ? confirm("Hapus titipan ini? Tidak bisa dikembalikan.")
       : (prompt(`Titipan ini sudah ada hasilnya (uang ${rp(uang)}). Kalau dihapus, uangnya hilang dari Rekap dan tidak bisa dikembalikan.\n\nKetik HAPUS untuk melanjutkan.`) || "").trim().toUpperCase() === "HAPUS";
@@ -541,8 +542,8 @@ const A = {
       o => { const tj = n(o.terjual); if (tj < 0 || tj > tot) throw new Error("Isi angka 0 sampai " + tot); return send("hasil", {id, terjual: tj, waktu: stamp()}); },
       {sub: `${t.kue} · ${tk(t.tokoId).nama} · dititip ${tot}`, html: `<div class="two"><div class="card"><span class="mut">Dibawa pulang</span><b id="hp">-</b></div><div class="card"><span class="mut">Uang dari toko</span><b id="hu">-</b><span class="mut sm" id="hs"></span></div></div><p class="mut" style="margin-top:12px">Sisanya otomatis dicatat dibawa pulang, dan titipan ditandai <b>Selesai</b>.</p>`,
        after: d => { const i = d.querySelector("input[name=terjual]"), upd = () => { const tj = n(i.value), ok = i.value !== "" && tj >= 0 && tj <= tot; $("#hp").textContent = ok ? tot - tj : "-"; $("#hu").textContent = ok ? rp(tj * hg) : "-"; $("#hs").textContent = ok ? tj + " × " + rp(hg) : ""; }; i.addEventListener("input", upd); upd(); i.focus(); }}); },
-  bayar: id => { const nid = uid(); return form("Catat Pembayaran: " + tk(id).nama, [{k: "jumlah", l: "Jumlah dibayar (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}, {k: "cara", l: "Cara bayar", o: [["Tunai", "Tunai"], ["Transfer", "Transfer"]]}, {k: "catatan", l: "Catatan"}],
-    {tanggal: today()}, o => put("Setoran", {...o, id: nid, tokoId: id}), {sub: "Pembayaran menutup tanggal terlama lebih dulu."}); },
+  bayar: id => { const nid = uid(); return form("Catat Pembayaran: " + tk(id).nama, [{k: "jumlah", l: "Jumlah dibayar (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}, {k: "jam", l: "Jam", t: "time", r: 1}, {k: "cara", l: "Cara bayar", o: [["Tunai", "Tunai"], ["Transfer", "Transfer"]]}, {k: "catatan", l: "Catatan"}],
+    {tanggal: today(), jam: nowJam()}, o => put("Setoran", {...o, id: nid, tokoId: id}), {sub: "Pembayaran menutup tanggal terlama lebih dulu."}); },
   wa: id => { const t = tk(id), rows = rekapRows(id).filter(r => r.paid < r.owed).reverse();
     const baris = rows.map(r => `• ${tglId(r.t.tglTitip)} ${r.t.kue}: ${n(r.t.terjual)} × ${rp(r.t.hargaTitip)} = ${rp(r.owed)}${r.paid > 0 ? ` (sudah dibayar ${rp(r.paid)}, kurang ${rp(r.owed - r.paid)})` : ""}`);
     const msg = rows.length ? `Rekap Titip Kue - ${t.nama}\n${baris.join("\n")}\n\nTotal yang belum dibayar: ${rp(rows.reduce((a, r) => a + r.owed - r.paid, 0))}\nTerima kasih.` : `Rekap Titip Kue - ${t.nama}\nSemua titipan sudah lunas. Terima kasih.`;
