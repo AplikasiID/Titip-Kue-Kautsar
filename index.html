@@ -59,6 +59,10 @@ dialog{max-height:92vh;overflow:auto}
 .two{display:flex;gap:12px;margin-top:14px}.two .card{flex:1;margin:0}.two b{display:block;font-size:20px;font-weight:800;white-space:nowrap}
 .sm{font-size:13px}.rr{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}.rn{text-align:right;white-space:nowrap}.rn b{display:block;font-size:14px}
 .stats .card.hl{background:var(--sf)}
+@media(max-width:899px){.stats .card.hl{grid-column:1/-1}}
+.chk input{accent-color:var(--dk)}.t .lnk{min-height:0;padding:2px 6px}.rcards>.card>.rr:first-child{border-top:0;padding-top:0}
+.rekgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}.rekc{background:var(--sf);border-radius:14px;padding:10px 14px}.rekp{font-size:18px;font-weight:800;color:var(--dk);margin-top:2px}
+label.chk{flex-direction:row;align-items:center;gap:10px;font-weight:400}.chk input{width:22px;height:22px;flex:none;padding:0}
 .chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chips.scroll .chip{white-space:nowrap;flex:none}
 .kcards{display:flex;gap:12px;margin-top:14px}.kcards .card{flex:1;margin:0}
 .rsr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd)}.rsr:first-child{border-top:0;padding-top:0}.rsr select{flex:1 1 100%}.rsr input{flex:1;min-width:0}.rsr .u{min-width:44px;font-size:13px;color:var(--mut)}.rsr button{min-height:44px;min-width:44px;border:0;background:none;color:var(--red);font-size:22px;cursor:pointer}
@@ -74,10 +78,10 @@ const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;"
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const iso = d => new Date(d - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const today = () => iso(new Date()), tomorrow = () => iso(new Date(Date.now() + 864e5));
-let S = {toko: [], titipan: [], setoran: [], jual: [], kue: [], barang: []}, tab = "Beranda", offline = false;
-const TABS_D = ["Beranda", "Titipan", "Toko", "Kue", "Barang", "Modal", "Rekap", "Laporan"], TABS_M = ["Beranda", "Titipan", "Rekap", "Modal", "Laporan"], G1 = ["Titipan", "Toko", "Kue"], G2 = ["Modal", "Barang"];
+let S = {toko: [], titipan: [], setoran: [], jual: [], kue: [], barang: [], belanja: []}, tab = "Beranda", offline = false;
+const TABS_D = ["Beranda", "Titipan", "Toko", "Kue", "Barang", "Belanja", "Modal", "Rekap", "Laporan"], TABS_M = ["Beranda", "Titipan", "Rekap", "Modal", "Laporan"], G1 = ["Titipan", "Toko", "Kue"], G2 = ["Modal", "Barang", "Belanja"];
 const isM = () => innerWidth < 900;
-const SK = {Toko: "toko", Titipan: "titipan", Setoran: "setoran", Jual: "jual", Kue: "kue", Barang: "barang"};
+const SK = {Toko: "toko", Titipan: "titipan", Setoran: "setoran", Jual: "jual", Kue: "kue", Barang: "barang", Belanja: "belanja"};
 const isNet = x => x instanceof TypeError || /failed to fetch|network|load failed/i.test(String(x && x.message));
 
 async function api(action, d = {}) {
@@ -121,7 +125,8 @@ const tk = id => S.toko.find(t => t.id === id) || {nama: "(toko dihapus)"};
 const sisa = t => n(t.jumlah) - n(t.terjual);
 const owed = id => S.titipan.filter(t => t.tokoId === id).reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0);
 const paid = id => S.setoran.filter(s => s.tokoId === id).reduce((a, s) => a + n(s.jumlah), 0);
-const rpS = x => x >= 10 ? rp(Math.round(x)) : "Rp " + x.toLocaleString("id-ID", {maximumFractionDigits: 2});
+const rpN = x => x < 0 ? "-" + rp(-x) : rp(x);
+const rpS = x => x >= 100 ? rp(Math.round(x)) : "Rp " + x.toLocaleString("id-ID", {maximumFractionDigits: x >= 1 ? 1 : 2});
 const hargaSat = b => n(b.isi) > 0 ? n(b.harga) / n(b.isi) : 0;
 const resepOf = k => { try { return JSON.parse(k.resep || "[]"); } catch { return []; } };
 const hasResep = k => n(k.hasil) > 0 && (resepOf(k).length > 0 || n(k.biayaLain) > 0);
@@ -157,9 +162,9 @@ function showLogin(msg = "") {
   };
 }
 async function load() {
-  try { await flushQ(); S = (await api("all")).data; S.jual = S.jual || []; S.kue = S.kue || []; S.barang = S.barang || []; offline = false; cacheS(); document.body.classList.remove("auth"); $("#nav").hidden = false; render(); tick(); }
+  try { await flushQ(); S = (await api("all")).data; S.jual = S.jual || []; S.kue = S.kue || []; S.barang = S.barang || []; S.belanja = S.belanja || []; offline = false; cacheS(); document.body.classList.remove("auth"); $("#nav").hidden = false; render(); tick(); }
   catch (x) {
-    if (isNet(x) && localStorage.cacheS) { try { S = {...S, ...JSON.parse(localStorage.cacheS)}; S.jual = S.jual || []; S.kue = S.kue || []; S.barang = S.barang || []; offline = true; document.body.classList.remove("auth"); $("#nav").hidden = false; render(); return; } catch {} }
+    if (isNet(x) && localStorage.cacheS) { try { S = {...S, ...JSON.parse(localStorage.cacheS)}; S.jual = S.jual || []; S.kue = S.kue || []; S.barang = S.barang || []; S.belanja = S.belanja || []; offline = true; document.body.classList.remove("auth"); $("#nav").hidden = false; render(); return; } catch {} }
     if (!$("#login")) alert(isNet(x) ? "Tidak ada sinyal." : x.message);
   }
 }
@@ -233,10 +238,11 @@ function grafikBody(N) {
   const uang = S.setoran.filter(s => { const d = String(s.tanggal).slice(0, 10); return d >= from && d <= today(); }).reduce((a, s) => a + n(s.jumlah), 0);
   const labels = days.map(d => N <= 7 ? HARI[new Date(d + "T00:00:00").getDay()] : String(n(d.slice(8))));
   const rows = Object.entries(byToko).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = rows.length ? rows[0][1] : 1;
+  const blj = S.belanja.filter(r => r.tanggal >= from && r.tanggal <= today()).reduce((a, r) => a + n(r.total), 0);
   const sel = S.titipan.filter(t => !pending(t) && t.tglTitip >= from && t.tglTitip <= today()), adaModal = sel.some(t => n(t.modal) > 0);
   const pend = sel.reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0), mod = sel.reduce((a, t) => a + n(t.jumlah) * n(t.modal), 0), rugi = sel.reduce((a, t) => a + n(t.pulang) * n(t.modal), 0);
   return `<div class="top2">${rangeSeg()}</div>
-  <div class="stats"><div class="card">Kue terjual<b>${total}</b></div><div class="card">Uang diterima<b>${rp(uang)}</b></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} kue</b></div>${adaModal ? `<div class="card">Untung bersih<b>${rp(pend - mod)}</b><span class="mut sm">Modal kue dibawa pulang ${rp(rugi)}</span></div>` : ""}</div>
+  <div class="stats"><div class="card">Kue terjual<b>${total}</b></div><div class="card">Uang diterima<b>${rp(uang)}</b></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} kue</b></div>${adaModal ? `<div class="card">Untung bersih<b>${rp(pend - mod)}</b><span class="mut sm">Modal kue dibawa pulang ${rp(rugi)}</span></div>` : ""}${blj > 0 ? `<div class="card">Belanja bahan<b>${rp(blj)}</b></div><div class="card">Sisa uang<b${uang - blj < 0 ? ' style="color:var(--red)"' : ""}>${rpN(uang - blj)}</b><span class="mut sm">Uang diterima dikurangi belanja</span></div>` : ""}</div>
   <div class="gcols"><div class="card"><b>Kue terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), N <= 7 ? 1 : 5, total)}</div></div>
   <div class="card"><b>Terlaris per toko</b>${rows.length ? rows.map(([id, v]) => `<div style="margin-top:14px"><div class="row" style="font-size:14px"><span style="font-weight:600">${h(tk(id).nama)}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.round(100 * v / mx)}%"></i></div></div>`).join("") : `<p class="mut" style="margin-top:8px">Belum ada penjualan tercatat.</p>`}</div></div>
   ${S.jual.length ? "" : `<p class="mut" style="margin-top:12px">Grafik terisi setelah Anda memakai tombol Catat hasil.</p>`}`;
@@ -334,6 +340,39 @@ const V = {
     const lain = `<div class="rr"><div><b>Jadi ${n(k.hasil) || "-"} bungkus per loyang</b><div class="mut sm">Biaya lain (gas, listrik) ${rp(n(k.biayaLain))}</div></div><button class="lnk" data-a="eHasil">Ubah</button></div>`;
     const lainKue = S.kue.some(x => x.id !== k.id && hasResep(x));
     return top + chips + hero + `<div class="card"><div class="row"><b>Bahan untuk 1 loyang</b><button class="btn sm ghost" data-a="aTak">Tambah bahan</button></div>${rs.length ? `<div class="rcards">${cards}</div><div class="rtab" style="margin-top:10px">${table}</div>` : `<p class="mut" style="margin-top:8px">Belum ada bahan.</p>`}${lain}${lainKue ? `<div class="acts"><button class="btn sm ghost" data-a="salin">Salin resep dari kue lain</button></div>` : ""}</div>`;
+  },
+  Belanja() {
+    const top = head("Belanja bahan", "Catat belanja, bandingkan harga toko", `<button class="btn" data-a="aBel">Catat belanja</button>`) + inner();
+    if (!S.barang.length) return top + `<div class="empty"><h2>Harga barang belum diisi</h2><p>Isi dulu barang dan harganya di tab Barang, lalu catat belanja di sini.</p><button class="btn" data-a="tab" data-id="Barang">Buka tab Barang</button></div>`;
+    const from = dayList(30)[0], inR = d => d >= from && d <= today();
+    const tot = S.belanja.filter(r => inR(r.tanggal)).reduce((a, r) => a + n(r.total), 0), masuk = S.setoran.filter(s => inR(String(s.tanggal).slice(0, 10))).reduce((a, s) => a + n(s.jumlah), 0);
+    const stats = `<div class="stats"><div class="card">Belanja 30 hari<b>${rp(tot)}</b></div><div class="card">Uang diterima<b>${rp(masuk)}</b></div><div class="card hl">Sisa uang<b${masuk - tot < 0 ? ' style="color:var(--red)"' : ""}>${rpN(masuk - tot)}</b></div></div>`;
+    const sub = `<div class="top2">${seg([["Riwayat", "Riwayat"], ["Bandingkan", "Bandingkan"]], bv, "bv")}</div>`;
+    if (!S.belanja.length) return top + stats + `<div class="empty"><h2>Belum ada belanja</h2><p>Catat belanja bahan beserta nama tokonya. Setelah ada catatan dari dua toko atau lebih, aplikasi menunjukkan toko yang paling murah.</p><button class="btn" data-a="aBel">Catat belanja</button></div>`;
+    const rk = rekom(), sat = x => h(x.b.satuan);
+    const rekTxt = x => x.banding ? `hemat ${rpS(x.hemat)} per ${sat(x)} (${x.pct}%) dibanding toko termahal` : "baru 1 toko, belum bisa dibandingkan";
+    const rekM = rk[0] ? `<div class="alarm" style="background:var(--sf);color:var(--ink);margin-top:12px"><b>Rekomendasi</b><div style="margin-top:4px">${rk[0].banding ? `${h(rk[0].b.nama)} paling murah di <b>${h(rk[0].best.toko)}</b>, ${rekTxt(rk[0])}.` : `Catat ${h(rk[0].b.nama)} di toko lain untuk membandingkan harga.`}</div><button class="lnk" data-a="bk" data-id="${rk[0].b.id}">Lihat perbandingan harga</button></div>` : "";
+    const rekD = `<div class="rekgrid">${rk.slice(0, 4).map(x => `<div class="rekc"><b>${h(x.b.nama)}</b><div class="rekp">${rpS(x.best.per)} / ${sat(x)}</div><div class="sm">Beli di <b>${h(x.best.toko)}</b></div><div class="mut" style="font-size:12px">${rekTxt(x)}</div></div>`).join("")}</div>`;
+    const rekom_ = `<div class="rcards">${rekM}</div><div class="rtab"><div class="gh" style="margin-top:14px">Rekomendasi toko termurah <span class="mut sm" style="font-weight:400">· dari catatan belanja Anda, makin banyak dicatat makin akurat</span></div>${rekD}</div>`;
+    let body;
+    if (bv === "Riwayat") {
+      const l = [...S.belanja].sort((a, b) => (b.tanggal + b.id).localeCompare(a.tanggal + a.id)).slice(0, 60);
+      const cards = l.map(r => `<div class="rr"><div style="min-width:0"><b>${h(r.barang)}</b><div class="mut sm">${h(r.toko)} · ${qtyTxt(r)}</div><div class="mut sm">${rpS(hargaPer(r))} per ${h(r.satuan)} · ${tglId(r.tanggal)}</div><div><button class="lnk" data-a="eBel" data-id="${r.id}">Ubah</button> <button class="lnk" style="color:var(--red)" data-a="dBel" data-id="${r.id}">Hapus</button></div></div><div class="rn"><b>${rp(n(r.total))}</b></div></div>`).join("");
+      const heads = [["Tanggal", 11], ["Barang", 12], ["Toko", 17], ["Jumlah", 16], ["Harga total", 12, 1], ["Per satuan", 15, 1], ["Aksi", 17]];
+      const table = `<table class="t"><thead><tr>${heads.map(([a, w, r]) => `<th scope="col" style="width:${w}%;text-align:${r ? "right" : "left"}">${a}</th>`).join("")}</tr></thead><tbody>${l.map(r => `<tr><td style="white-space:nowrap">${tglId(r.tanggal)}</td><td><b>${h(r.barang)}</b></td><td>${h(r.toko)}</td><td>${qtyTxt(r)}</td><td style="text-align:right;white-space:nowrap"><b>${rp(n(r.total))}</b></td><td style="text-align:right;white-space:nowrap">${rpS(hargaPer(r))} / ${h(r.satuan)}</td><td style="white-space:nowrap"><button class="lnk" data-a="eBel" data-id="${r.id}">Ubah</button> <button class="lnk" style="color:var(--red)" data-a="dBel" data-id="${r.id}">Hapus</button></td></tr>`).join("")}</tbody></table>`;
+      body = `<div class="gh">Riwayat belanja</div><div class="rcards"><div class="card">${cards}</div></div><div class="rtab">${table}</div>`;
+    } else {
+      const withBuy = S.barang.filter(b => S.belanja.some(r => r.barangId === b.id)), cur = withBuy.find(b => b.id === bb) || (rk[0] && rk[0].b) || withBuy[0];
+      if (!cur) body = `<p class="mut" style="margin-top:12px">Belum ada barang yang dibeli.</p>`;
+      else {
+        const L = perToko(cur.id), best = L[0], worst = L[L.length - 1], last = [...S.belanja.filter(r => r.barangId === cur.id)].sort((a, b) => (b.tanggal + b.id).localeCompare(a.tanggal + a.id))[0], qty = n(last.kemasan) * n(last.isi), s = h(cur.satuan);
+        const chips = `<div class="chips scroll" style="margin-top:12px">${withBuy.map(b => `<button class="chip ${b.id === cur.id ? "on" : ""}" data-a="bk" data-id="${b.id}">${h(b.nama)}</button>`).join("")}</div>`;
+        const note = L.length > 1 ? `<div class="alarm" style="background:var(--sf);color:var(--ink);margin:8px 0 0">Beli di <b>${h(best.toko)}</b>. Dibanding toko termahal, hemat <b>${rpS(worst.per - best.per)}</b> per ${s}, atau <b>${rp(Math.round((worst.per - best.per) * qty))}</b> untuk ${qty.toLocaleString("id-ID")} ${s} (belanja terakhir).</div>` : `<p class="mut" style="margin-top:8px">Baru satu toko dicatat. Catat belanja ${h(cur.nama)} di toko lain untuk membandingkan.</p>`;
+        const rows = L.map((x, i) => `<div class="rr"><div><b>${h(x.toko)}</b> ${i === 0 && L.length > 1 ? '<span class="pill g">Termurah</span>' : ""}<div class="mut sm">Terakhir beli ${tglId(x.tgl)} · dicatat ${x.kali} kali</div>${i > 0 ? `<div class="sm" style="color:#7A3B00">lebih mahal ${rpS(x.per - best.per)} (${Math.round(100 * (x.per - best.per) / best.per)}%)</div>` : ""}</div><div class="rn"><b>${rpS(x.per)}</b><span class="mut sm"> / ${s}</span></div></div>`).join("");
+        body = chips + `<div class="card"><b style="font-size:16px">Harga ${h(cur.nama)} per toko</b>${note}<div style="margin-top:6px">${rows}</div><div class="acts"><button class="btn sm ghost" data-a="pakaiMurah" data-id="${cur.id}">Pakai harga termurah di Barang</button></div></div>`;
+      }
+    }
+    return top + stats + rekom_ + sub + body;
   },
   Laporan() {
     return head("Laporan") + `<div style="margin-top:12px">${seg([["Grafik", "Grafik"], ["Riwayat", "Riwayat"]], gView, "gv")}</div>` + (gView === "Grafik" ? grafikBody(gDays) : riwayatBody(gDays));
@@ -438,6 +477,36 @@ async function isiAwal() {
   last = await put("Kue", {...(k || {nama: "Kue Cungkir balik", hargaJual: "1250", hargaTitip: "1000", modal: ""}), id: kid, hasil: "25", biayaLain: "3000", resep: JSON.stringify(rs)});
   mk = kid; tab = "Modal"; await afterSave(last);
 }
+let bv = "Riwayat", bb = null;
+const hargaPer = r => n(r.kemasan) * n(r.isi) > 0 ? n(r.total) / (n(r.kemasan) * n(r.isi)) : 0;
+const qtyTxt = r => { const q = n(r.kemasan) * n(r.isi), s = h(r.satuan); return n(r.isi) === 1 ? `${q.toLocaleString("id-ID")} ${s}` : `${n(r.kemasan).toLocaleString("id-ID")} kemasan (${q.toLocaleString("id-ID")} ${s})`; };
+function perToko(id) {   // harga terakhir per satuan di tiap toko, termurah di depan
+  const m = {};
+  S.belanja.filter(r => r.barangId === id && hargaPer(r) > 0).sort((a, b) => (a.tanggal + a.id).localeCompare(b.tanggal + b.id)).forEach(r => { const k = r.toko.trim().toLowerCase(), o = m[k] || {toko: r.toko.trim(), kali: 0}; o.kali++; o.tgl = r.tanggal; o.per = hargaPer(r); m[k] = o; });
+  return Object.values(m).sort((a, b) => a.per - b.per);
+}
+const tokoList = () => [...new Set(S.belanja.map(r => (r.toko || "").trim()).filter(Boolean))].sort();
+const rekom = () => S.barang.map(b => { const L = perToko(b.id); if (!L.length) return null; const best = L[0], worst = L[L.length - 1]; return {b, L, best, worst, banding: L.length > 1, hemat: worst.per - best.per, pct: worst.per > 0 ? Math.round(100 * (worst.per - best.per) / worst.per) : 0}; }).filter(Boolean).sort((a, c) => (c.banding - a.banding) || (c.pct - a.pct));
+const belForm = id => {
+  if (!S.barang.length) return alert("Isi harga barang dulu di tab Barang.");
+  const last = [...S.belanja].sort((a, b) => (b.tanggal + b.id).localeCompare(a.tanggal + a.id))[0];
+  const v = S.belanja.find(r => r.id === id) || {tanggal: today(), barangId: S.barang[0].id, toko: last ? last.toko : "", kemasan: "", total: ""}, nid = uid();
+  form(id ? "Ubah belanja" : "Catat belanja", [{k: "barangId", l: "Barang", o: S.barang.map(b => [b.id, `${b.nama} · ${rp(b.harga)} per ${n(b.isi).toLocaleString("id-ID")} ${b.satuan}`])}, {k: "toko", l: "Beli di toko (pilih atau ketik toko baru)", r: 1, list: "tokoList"}, {k: "kemasan", l: "Beli berapa kemasan", t: "number", r: 1}, {k: "total", l: "Harga total (Rp)", t: "number", r: 1}, {k: "tanggal", l: "Tanggal", t: "date", r: 1}], v,
+    async o => { const b = S.barang.find(x => x.id === o.barangId); if (!b) throw new Error("Pilih barang"); if (!(n(o.kemasan) > 0)) throw new Error("Isi beli berapa kemasan"); if (!(n(o.total) > 0)) throw new Error("Isi harga total");
+      const row = {...v, id: v.id || nid, barangId: b.id, barang: b.nama, toko: o.toko.trim(), tanggal: o.tanggal, kemasan: String(n(o.kemasan)), isi: String(n(b.isi)), satuan: b.satuan, total: String(n(o.total))};
+      let r = await put("Belanja", row);
+      if (o.upd) { const r2 = await put("Barang", {...b, harga: String(Math.round(hargaPer(row) * n(b.isi)))}); r = {queued: r.queued || r2.queued}; }
+      return r; },
+    {html: `<datalist id="tokoList">${tokoList().map(t => `<option value="${h(t)}">`).join("")}</datalist><div class="sum" id="bsum"></div><label class="chk"><input type="checkbox" name="upd" ${id ? "" : "checked"}><span id="bupd"></span></label>`,
+     after: (d, f) => {
+       const upd = () => { const b = S.barang.find(x => x.id === f.barangId.value), km = n(f.kemasan.value), tt = n(f.total.value), toko = f.toko.value.trim().toLowerCase(); if (!b) return;
+         const qty = km * n(b.isi), per = qty > 0 && tt > 0 ? tt / qty : 0, ref = hargaSat(b), s = b.satuan;
+         let t = `<div><span>Jumlah</span><b>${km > 0 ? qty.toLocaleString("id-ID") + " " + h(s) : "-"}</b></div>`;
+         if (per > 0) { const dif = ref - per; t += `<div><span>Harga per ${h(s)}</span><b>${rpS(per)}</b></div><div><span>Dibanding harga di tab Barang</span><b style="color:var(--dk)">${Math.abs(dif) < 0.005 ? "sama" : dif > 0 ? "lebih murah " + rpS(dif) : "lebih mahal " + rpS(-dif)}</b></div>`;
+           const lain = perToko(b.id).filter(x => x.toko.toLowerCase() !== toko); if (lain.length) t += per < lain[0].per ? `<div class="mut"><span>Termurah dari ${lain.length + 1} toko yang pernah dicatat.</span></div>` : `<div class="mut"><span>Toko termurah saat ini: ${h(lain[0].toko)} (${rpS(lain[0].per)} per ${h(s)}).</span></div>`; }
+         $("#bsum").innerHTML = t; $("#bupd").textContent = per > 0 ? `Perbarui harga di tab Barang jadi ${rp(Math.round(per * n(b.isi)))} per ${n(b.isi).toLocaleString("id-ID")} ${s}` : "Perbarui harga di tab Barang"; };
+       f.addEventListener("input", upd); f.addEventListener("change", upd); upd(); }});
+};
 const A = {
   gv: id => { gView = id; render(); }, gr: id => { gDays = n(id); render(); }, gf: id => { gFilter = id; render(); },
   notif: async () => { try { await Notification.requestPermission(); } catch {} render(); },
@@ -450,6 +519,10 @@ const A = {
     if (confirm("Hapus toko ini?")) afterSave(await del("Toko", id)); },
   aKue: () => kueForm(), eKue: id => kueForm(id),
   mk: id => { mk = id; render(); }, modalKe: id => { mk = id; tab = "Modal"; render(); scrollTo(0, 0); },
+  aBel: () => belForm(), eBel: id => belForm(id), dBel: async id => { if (confirm("Hapus catatan belanja ini?")) afterSave(await del("Belanja", id)); },
+  bv: id => { bv = id; render(); }, bk: id => { bb = id; bv = "Bandingkan"; render(); },
+  pakaiMurah: id => { const b = S.barang.find(x => x.id === id), best = perToko(id)[0]; if (!b || !best) return; const hg = Math.round(best.per * n(b.isi));
+    if (confirm(`Ubah harga ${b.nama} di tab Barang jadi ${rp(hg)} per ${n(b.isi).toLocaleString("id-ID")} ${b.satuan} (harga termurah, dari ${best.toko})? Modal kue yang memakainya ikut berubah.`)) put("Barang", {...b, harga: String(hg)}).then(afterSave); },
   aTak: () => takForm(), eTak: id => takForm(id), eHasil: () => hasilForm(), salin: () => salinForm(), seed: () => isiAwal(),
   tkDel: async id => { const k = kueModal(); if (!confirm("Hapus bahan ini dari resep?")) return; $("#dlg").close(); afterSave(await put("Kue", {...k, resep: JSON.stringify(resepOf(k).filter(r => r.b !== id))})); },
   aBrg: () => brgForm(), eBrg: id => brgForm(id),
