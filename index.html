@@ -383,11 +383,17 @@ const titForm = (id, preset) => {
       f.kue.addEventListener("input", fill); f.kue.addEventListener("change", fill); f.tokoId.addEventListener("change", fill);
     }});
 };
-const brgForm = id => { const v = S.barang.find(b => b.id === id) || {satuan: "gram"}, nid = uid();
-  form(id ? "Ubah Barang" : "Tambah Barang", [{k: "nama", l: "Nama barang", r: 1}, {k: "satuan", l: "Satuan (gram, ml, butir, bungkus, ...)", r: 1, list: "satList"}, {k: "harga", l: "Harga beli (Rp)", t: "number", r: 1}, {k: "isi", l: "Isi per beli (dalam satuan di atas)", t: "number", r: 1}], v,
-    o => { if (S.barang.some(b => b.id !== v.id && b.nama.trim().toLowerCase() === o.nama.trim().toLowerCase())) throw new Error("Nama barang ini sudah ada"); if (!(n(o.isi) > 0)) throw new Error("Isi per beli harus lebih dari 0"); return put("Barang", {...v, ...o, nama: o.nama.trim(), satuan: o.satuan.trim(), id: v.id || nid}); },
-    {html: `<datalist id="satList">${["gram", "ml", "butir", "bungkus", "lembar", "buah", "sendok"].map(x => `<option value="${x}">`).join("")}</datalist><p class="mut" id="bp" style="margin-top:12px"></p>`,
-     after: (d, f) => { const upd = () => { const hb = n(f.harga.value), i = n(f.isi.value); $("#bp").textContent = hb > 0 && i > 0 ? "= " + rpS(hb / i) + " per " + (f.satuan.value || "satuan") : "Contoh: tepung Rp 12.000 per 1000 gram = Rp 12 per gram"; }; f.addEventListener("input", upd); upd(); }}); };
+const SATUAN = [["gram", "gram"], ["ml", "ml (mililiter)"], ["butir", "butir"], ["bungkus", "bungkus"], ["lembar", "lembar"], ["biji", "biji"], ["buah", "buah"], ["sendok", "sendok"], ["__lain", "Lainnya (ketik sendiri)"]];
+const brgForm = id => { const b = S.barang.find(x => x.id === id), nid = uid(), ada = b && SATUAN.some(x => x[0] === b.satuan && x[0] !== "__lain");
+  const v = b ? {...b, satuan: ada ? b.satuan : "__lain", satuanLain: ada ? "" : b.satuan} : {satuan: "gram"};
+  form(id ? "Ubah Barang" : "Tambah Barang", [{k: "nama", l: "Nama barang", r: 1}, {k: "satuan", l: "Satuan (pilih yang terkecil: gram, ml, butir)", o: SATUAN}, {k: "harga", l: "Harga beli (Rp)", t: "number", r: 1}, {k: "isi", l: "Isi per beli (dalam satuan di atas)", t: "number", r: 1}], v,
+    o => { const sat = o.satuan === "__lain" ? (o.satuanLain || "").trim() : o.satuan; if (!sat) throw new Error("Isi satuannya");
+      if (S.barang.some(x => x.id !== v.id && x.nama.trim().toLowerCase() === o.nama.trim().toLowerCase())) throw new Error("Nama barang ini sudah ada"); if (!(n(o.isi) > 0)) throw new Error("Isi per beli harus lebih dari 0");
+      return put("Barang", {...(b || {}), nama: o.nama.trim(), satuan: sat, harga: o.harga, isi: o.isi, id: v.id || nid}); },
+    {html: `<label id="slLbl" hidden>Satuan lain<input name="satuanLain" value="${h(v.satuanLain || "")}" placeholder="mis. sendok teh, botol"></label><p class="mut" id="bp" style="margin-top:12px"></p>`,
+     after: (d, f) => { f.satuan.closest("label").after($("#slLbl")); const sat = () => f.satuan.value === "__lain" ? f.satuanLain.value.trim() : f.satuan.value;
+       const upd = () => { $("#slLbl").hidden = f.satuan.value !== "__lain"; const hb = n(f.harga.value), i = n(f.isi.value); $("#bp").textContent = hb > 0 && i > 0 ? "= " + rpS(hb / i) + " per " + (sat() || "satuan") : "Contoh: tepung Rp 12.000 per 1000 gram = Rp 12 per gram"; };
+       f.addEventListener("input", upd); f.addEventListener("change", upd); upd(); }}); };
 let mk = null;
 const kueModal = () => S.kue.find(k => k.id === mk) || S.kue.find(hasResep) || S.kue[0];
 const modalSim = (rs, hasil, lain) => hasil > 0 ? Math.round((rs.reduce((a, r) => { const b = S.barang.find(x => x.id === r.b); return a + (b ? n(r.q) * hargaSat(b) : 0); }, 0) + lain) / hasil) : 0;
