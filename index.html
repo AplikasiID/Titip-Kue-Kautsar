@@ -73,6 +73,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-weight:400}.chk in
 dialog .bar{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 20px;margin-bottom:-20px;z-index:2}
 .stk summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;text-decoration:underline dotted}
 @media(min-width:1100px){.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.mside{grid-column:2;grid-row:1;position:sticky;top:14px}.mmain{grid-column:1;grid-row:1;min-width:0}}
+.kd{margin-top:20px}
+@media(min-width:1000px){.kolom{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;margin-top:12px}.kol{height:calc(100vh - 170px);min-height:320px;overflow-y:auto;padding-right:6px}.kol .gh{position:sticky;top:0;background:var(--bg);padding:6px 0;margin:0;z-index:1}.kd{grid-column:1;grid-row:1;margin-top:0}.kp{grid-column:2;grid-row:1}}
 </style></head><body>
 <div id="app"></div><nav id="nav" hidden></nav><dialog id="dlg"></dialog>
 <script>
@@ -211,7 +213,7 @@ function navHtml() {
   return TABS_M.map(t => `<button data-a="tab" data-id="${t}" class="${t === on ? "on" : ""}"><span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVI[t]}</svg></span>${t}</button>`).join("");
 }
 const banner = () => { const q = qget().length, off = offline || !navigator.onLine; return off || q ? `<div class="alarm" role="status" style="margin:0 0 16px">${off ? "<b>Mode offline.</b> Catatan disimpan di HP dan dikirim otomatis saat sinyal kembali." : ""}${q ? ` ${q} catatan menunggu dikirim.` : ""}${off ? "" : ` <button class="btn sm" data-a="flush">Kirim sekarang</button>`}</div>` : ""; };
-function render() { $("#nav").innerHTML = navHtml(); $("#app").innerHTML = banner() + V[tab](); }
+function render() { const pos = [...document.querySelectorAll(".kol")].map(x => x.scrollTop); $("#nav").innerHTML = navHtml(); $("#app").innerHTML = banner() + V[tab](); document.querySelectorAll(".kol").forEach((x, i) => { x.scrollTop = pos[i] || 0; }); }
 const empty = (t, p, b, a) => `<div class="empty"><h2>${t}</h2><p>${p}</p><button class="btn" data-a="${a}">${b}</button></div>`;
 const item = t => {
   const done = !pending(t), jam = tk(t.tokoId).jamTutup, due = !done && t.kedaluwarsa && t.kedaluwarsa <= tomorrow(), kp = komisiPct(t);
@@ -343,7 +345,7 @@ const V = {
   Titipan() {
     const l = [...S.titipan].sort(byNewest), p = l.filter(pending), d = l.filter(t => !pending(t));
     return head("Titipan", "Kue yang dititip ke toko", `<button class="btn" data-a="aTit">Titip Kue Baru</button>`) + inner() +
-      (l.length ? (p.length ? `<div class="gh">Menunggu hasil</div>${p.map(item).join("")}` : "") + (d.length ? `<div class="gh" style="margin-top:20px">Selesai</div>${d.slice(0, 20).map(item).join("")}${d.length > 20 ? `<p class="mut" style="margin-top:12px">Menampilkan 20 terbaru. Riwayat lengkap ada di Laporan > Riwayat.</p>` : ""}` : "")
+      (l.length ? `<div class="kolom"><section class="kol kp" aria-label="Menunggu hasil" tabindex="0"><div class="gh">Menunggu hasil</div>${p.length ? p.map(item).join("") : `<p class="mut">Tidak ada titipan yang menunggu.</p>`}</section><section class="kol kd" aria-label="Selesai" tabindex="0"><div class="gh">Selesai</div>${d.length ? d.slice(0, 20).map(item).join("") : `<p class="mut">Belum ada yang selesai.</p>`}${d.length > 20 ? `<p class="mut" style="margin-top:12px">Menampilkan 20 terbaru. Riwayat lengkap ada di Laporan > Riwayat.</p>` : ""}</section></div>`
       : empty("Belum ada titipan", "Catat kue pertama yang Anda titip ke toko.", "Titip Kue Baru", "aTit"));
   },
   Toko() {
@@ -523,21 +525,24 @@ const takForm = bid => {
   const rs = resepOf(k), cur = rs.find(r => r.b === bid), pilih = S.barang.filter(b => b.id === bid || !rs.some(r => r.b === b.id));
   if (!bid && !pilih.length) return alert("Semua barang sudah ada di resep ini. Tambahkan barang baru di tab Barang.");
   const hasil0 = n(k.hasil), lain0 = lainOf(k), before = modalSim(rs, hasil0, lain0), bb0 = S.barang.find(b => b.id === bid);
-  const fields = [{k: "b", l: "Pilih barang", o: pilih.map(b => [b.id, b.nama])}, {k: "q", l: "Takaran per loyang", t: "number", r: 1}];
+  const fields = [{k: "b", l: bid ? "Barang (bisa diganti)" : "Pilih barang", o: pilih.map(b => [b.id, b.nama])}, {k: "q", l: "Takaran per loyang", t: "number", r: 1}];
   if (!hasil0) fields.push({k: "hasil", l: "Jadi berapa bungkus per loyang?", t: "number", r: 1});
   form(bid ? "Ubah takaran" : "Tambah bahan", fields, {b: bid || pilih[0].id, q: cur ? cur.q : "", hasil: ""},
-    o => { const id = bid || o.b, hs = hasil0 || n(o.hasil); if (!(n(o.q) > 0)) throw new Error("Isi takaran lebih dari 0"); if (!(hs > 0)) throw new Error("Isi jadi berapa bungkus per loyang");
-      return simpanResep(k, {resep: JSON.stringify([...rs.filter(r => r.b !== id), {b: id, q: n(o.q)}])}, {hasil: String(hs)}); },
+    o => { const id = o.b, hs = hasil0 || n(o.hasil); if (!(n(o.q) > 0)) throw new Error("Isi takaran lebih dari 0"); if (!(hs > 0)) throw new Error("Isi jadi berapa bungkus per loyang");
+      return simpanResep(k, {resep: JSON.stringify([...rs.filter(r => r.b !== id && r.b !== bid), {b: id, q: n(o.q)}])}, {hasil: String(hs)}); },
     {sub: bb0 ? `${bb0.nama} · ${k.nama}` : k.nama + ", untuk 1 loyang", html: `<div class="sum" id="tkp"></div>${bid ? `<button type="button" class="btn sm danger" style="margin-top:12px" data-a="tkDel" data-id="${bid}">Hapus dari resep</button>` : ""}`,
      after: (d, f) => {
-       if (bid) f.b.closest("label").hidden = true;
-       const upd = () => { const b = S.barang.find(x => x.id === (bid || f.b.value)), q = n(f.q.value), hs = hasil0 || n(f.hasil && f.hasil.value); if (!b) return;
-         const sat = b.satuan, biaya = q * hargaSat(b), lainnya = biayaAdonan({...k, resep: JSON.stringify(rs.filter(r => r.b !== b.id)), resepDari: ""}) - n(k.biayaLain) + lain0, total = lainnya + biaya;
+       const lama = bid && S.barang.find(x => x.id === bid);
+       // Kalau satuan barang pengganti berbeda, takaran lama tidak berlaku.
+       f.b.addEventListener("change", () => { const b = S.barang.find(x => x.id === f.b.value); if (lama && b) f.q.value = b.satuan === lama.satuan ? cur.q : ""; upd(); });
+       const upd = () => { const b = S.barang.find(x => x.id === f.b.value), q = n(f.q.value), hs = hasil0 || n(f.hasil && f.hasil.value); if (!b) return;
+         const sat = b.satuan, biaya = q * hargaSat(b), lainnya = biayaAdonan({...k, resep: JSON.stringify(rs.filter(r => r.b !== b.id && r.b !== bid)), resepDari: ""}) - n(k.biayaLain) + lain0, total = lainnya + biaya;
          const baris = (a, c) => `<div><span>${a}</span><b>${c}</b></div>`;
          f.q.closest("label").firstChild.textContent = `Takaran per loyang (${sat})`;
          let t = baris(`Harga per ${h(sat)}: ${rp(n(b.harga))} ÷ ${n(b.isi).toLocaleString("id-ID")}`, rpS(hargaSat(b)));
          if (q > 0) { t += baris(`Bahan ini: ${q.toLocaleString("id-ID")} ${h(sat)} × ${rpS(hargaSat(b))}`, rp(Math.round(biaya))) + baris("Bahan lain dan biaya lain", rp(Math.round(lainnya))) + baris("Biaya 1 loyang", rp(Math.round(total)));
            if (hs > 0) t += baris(`Modal per bungkus: ÷ ${hs}`, rp(Math.round(total / hs))) + (before ? `<div class="mut"><span>Sebelumnya ${rp(before)} per bungkus.</span></div>` : ""); }
+         if (lama && b.id !== lama.id) { const satuanBeda = b.satuan !== lama.satuan; t = `<div class="mut"><span>Mengganti ${h(lama.nama)} dengan ${h(b.nama)}.${satuanBeda ? ` Satuannya ${h(b.satuan)}, jadi isi takaran baru.` : ""}</span></div>` + t; }
          $("#tkp").innerHTML = t; };
        f.addEventListener("input", upd); f.addEventListener("change", upd); upd(); }});
 };
