@@ -126,7 +126,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const iso = d => new Date(d - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const today = () => iso(new Date()), tomorrow = () => iso(new Date(Date.now() + 864e5));
 let S = {toko: [], titipan: [], setoran: [], jual: [], kue: [], barang: [], belanja: [], loyang: [], pakai: [], stokkue: []}, tab = "Beranda", offline = false;
-const TABS_D = ["Beranda", "Titipan", "Toko", "Kue", "Stok Kue", "Loyang", "Barang", "Pemakaian", "Belanja", "Modal", "Rekap", "Laporan"], TABS_M = ["Beranda", "Titipan", "Modal", "Laporan"], G1 = ["Titipan", "Toko", "Kue", "Stok Kue", "Rekap"], G2 = ["Modal", "Loyang", "Barang", "Pemakaian", "Belanja"];
+const TABS_D = ["Beranda", "Titipan", "Toko", "Kue", "Stok Kue", "Loyang", "Barang", "Pemakaian", "Belanja", "Modal", "Rekap", "Laporan"], TABS_M = ["Beranda", "Modal", "Titipan", "Laporan"], G1 = ["Stok Kue", "Titipan", "Rekap", "Toko", "Kue"], G2 = ["Belanja", "Barang", "Modal", "Loyang", "Pemakaian"];
 const isM = () => innerWidth < 900;
 const SK = {Toko: "toko", Titipan: "titipan", Setoran: "setoran", Jual: "jual", Kue: "kue", Barang: "barang", Belanja: "belanja", Loyang: "loyang", Pakai: "pakai", StokKue: "stokkue"};
 const isNet = x => x instanceof TypeError || /failed to fetch|network|load failed/i.test(String(x && x.message));
@@ -302,7 +302,7 @@ function navHtml() {
   if (!isM()) {
     const btn = (t, c = "") => `<button data-a="tab" data-id="${t}" class="${c} ${t === tab ? "on" : ""}">${t}</button>`, folder = (nama, g) => { const buka = g.includes(tab) || !!navSt[nama];
       return `<button class="fh" data-a="fold" data-id="${nama}" aria-expanded="${buka}"><span>${nama}</span><i>${buka ? "▾" : "▸"}</i></button>` + (buka ? g.map(t => btn(t, "fc")).join("") : ""); };
-    return btn("Beranda") + folder("Penjualan", G1) + folder("Bahan & Modal", G2) + btn("Laporan") + `<button data-a="out">Keluar</button>`; }
+    return btn("Beranda") + folder("Bahan & Modal", G2) + folder("Penjualan", G1) + btn("Laporan") + `<button data-a="out">Keluar</button>`; }
   const on = G1.includes(tab) ? "Titipan" : G2.includes(tab) ? "Modal" : tab;
   return TABS_M.map(t => `<button data-a="tab" data-id="${t}" class="${t === on ? "on" : ""}"><span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVI[t]}</svg></span>${t}</button>`).join("");
 }
@@ -676,12 +676,11 @@ const titForm = (id, preset, lagi) => {
       return put("Titipan", {terjual: 0, status: "", pulang: "", ...v, ...o, ...pl, kueId: (kueNama(o.kue) || {}).id || v.kueId || "", jam: v.jam || nowJam(), id: v.id || nid}); },
     {html: (lagi && !id ? `<p class="sm" style="margin:10px 0 0;padding:8px 10px;background:var(--sf);border-radius:10px">Titip lagi: toko, kue, jumlah, dan harga disalin dari titipan sebelumnya. <b>Tanggal titip diisi hari ini dan kedaluwarsa dihitung ulang</b> dari tanggal kue dibuat. Untuk kue atau toko lain, pakai tombol Titip Kue Baru.</p>` : "") + `<p class="sm" id="stkInfo" style="margin-top:10px"></p>`, after: (d, f) => {
       if (lagi && !id) { f.kedaluwarsa.dataset.auto = "1"; }
-      const expDari = d => new Date(Date.parse(d + "T00:00:00Z") + skBatas * 864e5).toISOString().slice(0, 10);
-      const pilihan = () => { const k = kueNama(f.kue.value), ub = k ? umurKue(k, id) : null, cur = f.dibuat.value || (v.dibuat ? String(v.dibuat).slice(0, 10) : ""), lab = f.dibuat.closest("label");
-        f.dibuat.innerHTML = `<option value="">Terlama dulu (otomatis)</option>` + (ub || []).map(r => `<option value="${r.d}">Dibuat ${tglId(r.d)} · ${angkaL(r.q)} bungkus · ${r.umur <= 0 ? "baru" : r.umur + " hari"}${r.umur > skBatas ? " · lewat batas" : ""} · kedaluwarsa ${tglId(expDari(r.d))}</option>`).join("");
+            const pilihan = () => { const k = kueNama(f.kue.value), ub = k ? umurKue(k, id) : null, cur = f.dibuat.value || (v.dibuat ? String(v.dibuat).slice(0, 10) : ""), lab = f.dibuat.closest("label");
+        f.dibuat.innerHTML = `<option value="">Terlama dulu (otomatis)</option>` + (ub || []).map(r => `<option value="${r.d}">Dibuat ${tglId(r.d)} · ${angkaL(r.q)} bungkus · ${r.umur <= 0 ? "baru" : r.umur + " hari"}${r.lewat ? " · lewat batas" : ""} · kedaluwarsa ${tglId(r.exp)}</option>`).join("");
         f.dibuat.value = (ub || []).some(r => r.d === cur) ? cur : ""; lab.hidden = !(ub && ub.length); };
       const info = () => { const k = kueNama(f.kue.value), j = n(f.jumlah.value), box = $("#stkInfo"); if (!k) { box.innerHTML = ""; return; } const x = stokKue(k, id), ub = x ? umurKue(k, id) : null; let exp = "", tolak = "";
-        if (ub && ub.length) { const pil = f.dibuat.value ? ub.find(r => r.d === f.dibuat.value) : null, tua = pil || ub[0], tgl = expDari(tua.d), ada = pil ? pil.q : ub.reduce((a, r) => a + r.q, 0);
+        if (ub && ub.length) { const pil = f.dibuat.value ? ub.find(r => r.d === f.dibuat.value) : null, tua = pil || ub[0], tgl = tua.exp, ada = pil ? pil.q : ub.reduce((a, r) => a + r.q, 0);
           exp = `<br><span class="mut">${pil ? "Kue yang dipilih" : "Kue tertua"} dibuat ${tglId(tua.d)}, kedaluwarsa ${tglId(tgl)} (batas ${skBatas} hari).</span>${tgl < today() ? `<br><span style="color:var(--red)">Sudah lewat batas ${skBatas} hari, sebaiknya jangan dititip.</span>` : ""}`;
           if (j > ada + 1e-9) tolak = `<br><b style="color:var(--red)">Stok ${pil ? "pilihan ini" : "kue ini"} hanya ${angkaL(ada)} bungkus, jumlah dititip ditolak.</b>`;
           if (!id && (!f.kedaluwarsa.value || f.kedaluwarsa.dataset.auto) && !f.kedaluwarsa.dataset.touched && tgl >= today()) { f.kedaluwarsa.value = tgl; f.kedaluwarsa.dataset.auto = "1"; } }
@@ -840,6 +839,7 @@ function hubBar() {
 }
 let sbTutup = new Set(), skTutup = new Set(), skBatas = (() => { try { return n(localStorage.skBatas) || 3; } catch { return 3; } })();
 const hariBeda = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+const expKue = d => new Date(Date.parse(d + "T00:00:00Z") + skBatas * 864e5).toISOString().slice(0, 10);
 function umurKue(k, exId) {
   const x = stokKue(k, exId); if (!x) return null;
   const d10 = v => String(v).slice(0, 10), ev = [];
@@ -847,23 +847,24 @@ function umurKue(k, exId) {
   S.stokkue.filter(a => (kueStok(a) || {}).id === k.id).forEach(a => ev.push({d: d10(a.tanggal), o: adjSign(a) > 0 ? 0 : 3, q: n(a.jumlah)}));
   S.titipan.filter(t => t.id !== exId && t.tglTitip >= x.mulai && (kueNama(t.kue) || {}).id === k.id).forEach(t => { ev.push({d: d10(t.tglTitip), o: 1, q: n(t.jumlah), t}); if (!pending(t) && n(t.pulang) > 0) ev.push({d: tglHasil(t), o: 2, q: n(t.pulang), t}); });
   ev.sort((a, c) => a.d.localeCompare(c.d) || a.o - c.o);
-  let B = []; const ambilTitip = new Map(), ambil = (q, pref) => { const seg = []; B.sort((a, c) => a.d.localeCompare(c.d)); if (pref) B.filter(b => b.d === pref).forEach(b => { const u = Math.min(b.q, q); if (u > 0) { seg.push({d: b.d, q: u}); b.q -= u; q -= u; } }); B = B.filter(b => b.q > 1e-9); while (q > 1e-9 && B.length) { const b = B[0], u = Math.min(b.q, q); seg.push({d: b.d, q: u}); b.q -= u; q -= u; if (b.q <= 1e-9) B.shift(); } return {seg, sisa: q}; };
+  let B = []; const ambilTitip = new Map(), ambil = (q, pref) => { const seg = []; B.sort((a, c) => a.d.localeCompare(c.d)); if (pref) B.filter(b => b.d === pref).forEach(b => { const u = Math.min(b.q, q); if (u > 0) { seg.push({d: b.d, q: u, exp: b.exp}); b.q -= u; q -= u; } }); B = B.filter(b => b.q > 1e-9); while (q > 1e-9 && B.length) { const b = B[0], u = Math.min(b.q, q); seg.push({d: b.d, q: u, exp: b.exp}); b.q -= u; q -= u; if (b.q <= 1e-9) B.shift(); } return {seg, sisa: q}; };
   ev.forEach(e => {
     if (e.o === 0) B.push({d: e.d, q: e.q});
     else if (e.o === 1) { const r = ambil(e.q, e.t.dibuat ? String(e.t.dibuat).slice(0, 10) : ""); if (r.sisa > 1e-9) r.seg.push({d: e.d, q: r.sisa}); ambilTitip.set(e.t.id, r.seg); }
-    else if (e.o === 2) { let r = e.q; (ambilTitip.get(e.t.id) || []).forEach(sg => { const u = Math.min(sg.q, r); if (u > 0) { B.push({d: sg.d, q: u}); r -= u; } }); if (r > 1e-9) B.push({d: e.d, q: r}); }
+    else if (e.o === 2) { let r = e.q; (ambilTitip.get(e.t.id) || []).forEach(sg => { const u = Math.min(sg.q, r); if (u > 0) { B.push({d: sg.d, q: u, exp: e.t.kedaluwarsa ? d10(e.t.kedaluwarsa) : sg.exp}); r -= u; } }); if (r > 1e-9) B.push({d: e.d, q: r}); }
     else ambil(e.q); });
   // Jumlah rincian umur harus sama dengan stok yang tercatat. Kelebihannya (mis. titipan dicatat sebelum loyangnya) dianggap yang tertua sudah habis.
   let lebih = B.reduce((t, b) => t + b.q, 0) - Math.max(0, x.sisa); B.sort((a, c) => a.d.localeCompare(c.d)); B.forEach(b => { const u = Math.min(b.q, Math.max(0, lebih)); b.q -= u; lebih -= u; });
-  const m = {}; B.forEach(b => { m[b.d] = (m[b.d] || 0) + b.q; });
-  return Object.entries(m).filter(([, q]) => q > 1e-6).sort((a, c) => a[0].localeCompare(c[0])).map(([d, q]) => ({d, q, umur: hariBeda(d, today())}));
+  const m = {}, me = {}; B.forEach(b => { m[b.d] = (m[b.d] || 0) + b.q; if (b.q > 1e-6 && b.exp && (!me[b.d] || b.exp < me[b.d])) me[b.d] = b.exp; });
+  // Kedaluwarsa menetap: kue pulang memakai tanggal kedaluwarsa titipannya; yang belum pernah dititip = tanggal dibuat + batas hari.
+  return Object.entries(m).filter(([, q]) => q > 1e-6).sort((a, c) => a[0].localeCompare(c[0])).map(([d, q]) => { const exp = me[d] || expKue(d); return {d, q, umur: hariBeda(d, today()), exp, lewat: exp < today()}; });
 }
-const lewatKue = k => (umurKue(k) || []).filter(r => r.umur > skBatas);
+const lewatKue = k => (umurKue(k) || []).filter(r => r.lewat);
 function umurHtml(k) {
   const b = umurKue(k); if (!b || !b.length) return "";
-  const lw = b.filter(r => r.umur > skBatas), qL = lw.reduce((a, r) => a + r.q, 0);
-  const baris = b.map(r => { const lama = r.umur > skBatas; return `<div class="rr"><div><b>${tglId(r.d)}</b><div class="mut sm">${r.umur <= 0 ? "hari ini" : r.umur + " hari"} · kedaluwarsa ${tglId(new Date(Date.parse(r.d + "T00:00:00Z") + skBatas * 864e5).toISOString().slice(0, 10))}</div></div><div class="rn"><b${lama ? ' style="color:var(--red)"' : ""}>${angkaL(r.q)} bungkus</b></div></div>`; }).join("");
-  return `<details ${qL > 0 ? "open" : ""} style="margin-top:10px"><summary><b>Umur kue</b> <span class="mut sm">(tertua di atas)</span></summary>${baris}<p class="mut sm" style="margin-top:6px">Tanggal dibuat = tanggal loyang. Kue pulang tetap memakai tanggal aslinya.</p></details>` +
+  const lw = b.filter(r => r.lewat), qL = lw.reduce((a, r) => a + r.q, 0);
+  const baris = b.map(r => { const lama = r.lewat; return `<div class="rr"><div><b>${tglId(r.d)}</b><div class="mut sm">${r.umur <= 0 ? "hari ini" : r.umur + " hari"} · kedaluwarsa ${tglId(r.exp)}</div></div><div class="rn"><b${lama ? ' style="color:var(--red)"' : ""}>${angkaL(r.q)} bungkus</b></div></div>`; }).join("");
+  return `<details ${qL > 0 ? "open" : ""} style="margin-top:10px"><summary><b>Umur kue</b> <span class="mut sm">(tertua di atas)</span></summary>${baris}<p class="mut sm" style="margin-top:6px">Tanggal dibuat = tanggal loyang. Kue pulang tetap memakai tanggal dibuat dan kedaluwarsa aslinya dari titipan.</p></details>` +
     (qL > 0 ? `<div class="acts"><button class="btn sm danger" data-a="buangLama" data-id="${k.id}">Kurangi ${angkaL(qL)} bungkus lama</button></div>` : "");
 }
 function lamaBar() {
