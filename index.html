@@ -80,6 +80,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-weight:400}.chk in
 dialog .bar{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 20px;margin-bottom:-20px;z-index:2}
 .stk summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;text-decoration:underline dotted}
 .tg{margin-top:14px}.tgh{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--sf);border:0;border-radius:14px;padding:10px 14px;margin-bottom:6px;font:inherit;color:inherit;border-left:4px solid #3E9E5F;cursor:pointer}.tgh i{font-style:normal;color:var(--dk)}
+.rgrid .tkk{padding:12px 14px}.rkn{font-size:18px;font-weight:800}.rgrid .tkk .acts{margin-top:10px}.rgrid .tkk .btn.sm{padding:7px 11px;font-size:13px}
+@media(min-width:820px){.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.rgrid .card{margin-top:0}.rgrid .tkb{grid-column:1/-1}}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}.vc{background:var(--sf);border-radius:14px;padding:12px 14px}.vc.on{outline:2px solid #3E9E5F;background:#fff}.vn{margin-top:6px}.vn b{font-size:22px}.vm{margin-top:6px}.vm b{font-size:18px}
 @media(min-width:1100px){.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.mside{grid-column:2;grid-row:1;position:sticky;top:14px}.mmain{grid-column:1;grid-row:1;min-width:0}}
 .kd{margin-top:20px}
@@ -440,13 +442,13 @@ const stRow = r => r.paid >= r.owed ? ["Lunas", "g", ""] : r.paid > 0 ? ["Kurang
 const pulangTxt = t => pending(t) ? "-" : n(t.pulang);
 function rekapToko(t) {
   const rows = rekapRows(t.id), o = owed(t.id), p = paid(t.id), due = Math.max(0, o - p), pct = o > 0 ? Math.min(100, Math.round(100 * p / o)) : 0, st = rk[t.id] || {};
-  const open = st.open ?? due > 0, show = st.all ? rows : rows.slice(0, 5);
+  const open = st.open ?? false, show = st.all ? rows : rows.slice(0, 5);
   const cards = show.map(r => { const [lb, c, sub] = stRow(r); return `<div class="rr"><div><b>${tglId(r.t.tglTitip)}</b><span class="mut"> · ${h(r.t.kue)}</span><div class="mut sm">Dititip ${n(r.t.jumlah)} · Terjual ${n(r.t.terjual)} · Pulang ${pulangTxt(r.t)}</div><div style="margin-top:6px"><span class="pill ${c}">${lb}</span>${sub ? `<div class="mut sm" style="margin-top:2px">${sub}</div>` : ""}</div></div><div class="rn"><span class="mut sm">${n(r.t.terjual)} × ${rp(r.t.hargaTitip)}</span><b>${rp(r.owed)}</b></div></div>`; }).join("");
   const heads = [["Tanggal", 13], ["Kue", 19], ["Dititip", 9], ["Terjual", 9], ["Dibawa pulang", 13], ["Jumlah", 15], ["Status", 22]];
   const table = `<table class="t"><thead><tr>${heads.map(([a, w], i) => `<th scope="col" style="width:${w}%;text-align:${i < 2 || i === 6 ? "left" : "right"}">${a}</th>`).join("")}</tr></thead><tbody>${show.map(r => { const [lb, c, sub] = stRow(r); return `<tr><td><b>${tglId(r.t.tglTitip)}</b></td><td>${h(r.t.kue)}<div class="mut sm">${n(r.t.terjual)} × ${rp(r.t.hargaTitip)}</div></td><td style="text-align:right">${n(r.t.jumlah)}</td><td style="text-align:right">${n(r.t.terjual)}</td><td style="text-align:right">${pulangTxt(r.t)}</td><td style="text-align:right"><b>${rp(r.owed)}</b></td><td><span class="pill ${c}">${lb}</span>${sub ? `<div class="mut sm">${sub}</div>` : ""}</td></tr>`; }).join("")}</tbody></table>`;
   const more = rows.length > 5 ? `<button class="lnk" data-a="rkAll" data-id="${t.id}">${st.all ? "Ringkas" : `Lihat semua (${rows.length})`}</button>` : "";
-  return `<div class="card"><div class="row"><b>${h(t.nama)}</b><span class="pill ${due > 0 ? "w" : "g"}">${due > 0 ? "Belum lunas" : "Lunas"}</span></div>
-  ${o > 0 ? `<div class="mut sm" style="margin-top:8px">Belum dibayar</div><b style="font-size:22px;font-weight:800">${rp(due)}</b><div class="meter" style="margin-top:8px"><i style="width:${pct}%"></i></div><div class="mut sm" style="margin-top:6px">Diterima ${rp(p)} dari ${rp(o)}${p > o ? " · kelebihan " + rp(p - o) : ""}</div>` : `<p class="mut" style="margin-top:8px">Belum ada kue terjual.</p>`}
+  return `<div class="card tkk${open && rows.length ? " tkb" : ""}"><div class="row"><b>${h(t.nama)}</b><span class="pill ${due > 0 ? "w" : "g"}">${due > 0 ? "Belum lunas" : "Lunas"}</span></div>
+  ${o > 0 ? `<div class="mut sm" style="margin-top:8px">Belum dibayar</div><b class="rkn">${rp(due)}</b><div class="meter" style="margin-top:6px;height:7px"><i style="width:${pct}%"></i></div><div class="mut sm" style="margin-top:6px">Diterima ${rp(p)} dari ${rp(o)}${p > o ? " · kelebihan " + rp(p - o) : ""}</div>` : `<p class="mut" style="margin-top:8px">Belum ada kue terjual.</p>`}
   ${open && rows.length ? `<div style="margin-top:10px"><div class="rcards">${cards}</div><div class="rtab">${table}</div>${more}</div>` : ""}
   <div class="acts"><button class="btn sm" data-a="bayar" data-id="${t.id}">Catat Pembayaran</button><button class="btn sm ghost" data-a="wa" data-id="${t.id}">Kirim ke WhatsApp</button>${rows.length ? `<button class="btn sm ghost" data-a="rkOpen" data-id="${t.id}">${open ? "Sembunyikan rincian" : "Lihat rincian"}</button>` : ""}</div></div>`;
 }
@@ -632,7 +634,7 @@ const V = {
     const toko = [...S.toko].sort((a, b) => (owed(b.id) - paid(b.id)) - (owed(a.id) - paid(a.id)));
     return head("Rekap", "Uang dari toko = terjual × harga titip. Status Lunas dihitung per tanggal; pembayaran menutup tanggal terlama lebih dulu.") + inner() +
     `<div class="stats"><div class="card hl">Belum dibayar toko<b>${rp(due)}</b></div><div class="card">Harus diterima<b>${rp(tot)}</b></div><div class="card">Sudah diterima<b>${rp(pd)}</b></div></div>` +
-    (toko.length ? toko.map(rekapToko).join("") : empty("Belum ada toko", "Tambahkan toko dulu untuk melihat rekap.", "Tambah Toko", "aToko"));
+    (toko.length ? `<div class="rgrid">${toko.map(rekapToko).join("")}</div>` : empty("Belum ada toko", "Tambahkan toko dulu untuk melihat rekap.", "Tambah Toko", "aToko"));
   }
 };
 function form(title, fields, v, save, o = {}) {
@@ -688,7 +690,9 @@ const titForm = (id, preset, lagi) => {
       if (lagi && !id) { f.kedaluwarsa.dataset.auto = "1"; }
             const pilihan = () => { const k = kueNama(f.kue.value), ub = k ? umurKue(k, id) : null, cur = f.dibuat.value || (v.dibuat ? String(v.dibuat).slice(0, 10) : ""), lab = f.dibuat.closest("label");
         f.dibuat.innerHTML = `<option value="">Terlama dulu (otomatis)</option>` + (ub || []).map(r => `<option value="${r.d}">Dibuat ${tglId(r.d)} · ${angkaL(r.q)} bungkus · ${r.umur <= 0 ? "baru" : r.umur + " hari"}${r.lewat ? " · lewat batas" : ""} · kedaluwarsa ${tglId(r.exp)}</option>`).join("");
-        f.dibuat.value = (ub || []).some(r => r.d === cur) ? cur : ""; lab.hidden = !(ub && ub.length); };
+        f.dibuat.value = (ub || []).some(r => r.d === cur) ? cur : "";
+        if (!(ub && ub.length)) f.dibuat.innerHTML = `<option value="">${k ? "Belum ada stok tercatat (catat loyang dulu)" : "Pilih kue dulu"}</option>`;
+        f.dibuat.disabled = !(ub && ub.length); lab.hidden = false; };
       const info = () => { const k = kueNama(f.kue.value), j = n(f.jumlah.value), box = $("#stkInfo"); if (!k) { box.innerHTML = ""; return; } const x = stokKue(k, id), ub = x ? umurKue(k, id) : null; let exp = "", tolak = "";
         if (ub && ub.length) { const pil = f.dibuat.value ? ub.find(r => r.d === f.dibuat.value) : null, tua = pil || ub[0], tgl = tua.exp, ada = pil ? pil.q : ub.reduce((a, r) => a + r.q, 0);
           exp = `<br><span class="mut">${pil ? "Kue yang dipilih" : "Kue tertua"} dibuat ${tglId(tua.d)}, kedaluwarsa ${tglId(tgl)} (batas ${skBatas} hari).</span>${tgl < today() ? `<br><span style="color:var(--red)">Sudah lewat batas ${skBatas} hari, sebaiknya jangan dititip.</span>` : ""}`;
@@ -699,6 +703,7 @@ const titForm = (id, preset, lagi) => {
       f.kue.addEventListener("change", () => { f.dibuat.value = ""; pilihan(); info(); }); f.dibuat.addEventListener("change", () => { delete f.kedaluwarsa.dataset.touched; f.kedaluwarsa.dataset.auto = "1"; f.kedaluwarsa.value = ""; info(); });
       pilihan();
       f.addEventListener("input", info); f.addEventListener("change", info); info();
+      { const m = kueNama(f.kue.value); if (m && !n(f.modal.value) && modalKue(m)) f.modal.value = modalKue(m); if (m && !n(f.hargaJual.value) && n(m.hargaJual)) f.hargaJual.value = m.hargaJual; }
       if (id) return;
       const fill = () => { const nama = f.kue.value.trim().toLowerCase(); if (!nama) return;
         const last = [...S.titipan].filter(t => t.tokoId === f.tokoId.value && t.kue.trim().toLowerCase() === nama).sort(byNewest)[0], m = S.kue.find(k => k.nama.trim().toLowerCase() === nama), src = last || m; if (!src) return;
