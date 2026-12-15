@@ -187,6 +187,19 @@ function stokHtml(b) {
   const teks = x.sisa < 0 ? `<b style="color:var(--red)">Kurang ${angka(-x.sisa)} ${s}</b>` : `<b>Sisa ${angka(x.sisa)} ${s}</b>`;
   return `<details class="stk"><summary>${teks}</summary><div class="sm">Dibeli ${angka(x.masuk)} ${s}, terpakai ${angka(x.pakai)} ${s}${x.loy > 0 ? ` (dari catatan loyang ${angka(x.loy)} ${s})` : ""}${x.man > 0 ? `, termasuk pemakaian lain ${angka(x.man)} ${s}` : ""}</div><button class="lnk" data-a="rwBrg" data-id="${b.id}">Lihat riwayat bahan</button> <button class="lnk" data-a="opname" data-id="${b.id}">Hitung ulang stok</button><div class="mut sm">Dihitung sejak ${tglId(x.mulai)}${x.sisa < 0 ? ". Ada belanja yang belum dicatat." : ""}</div></details>` + (beda ? `<div class="sm">Belanja terakhir ${rpS(x.per)} per ${s}. <button class="lnk" data-a="samakan" data-id="${b.id}">Pakai harga ini</button></div>` : "");
 }
+// Kue yang masih ada di toko (titipan belum selesai), per toko, dengan tanggal kedaluwarsa.
+function sisaToko() {
+  const rows = S.titipan.filter(pending).map(t => ({t, sisa: n(t.jumlah) - n(t.terjual)})).filter(r => r.sisa > 0);
+  if (!rows.length) return "";
+  const hr = d => Math.round((Date.parse(String(d).slice(0, 10) + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5);
+  const by = {}; rows.forEach(r => (by[r.t.tokoId] = by[r.t.tokoId] || []).push(r));
+  const bag = Object.keys(by).map(id => { const l = by[id].sort((a, b) => (a.t.kedaluwarsa || "9999").localeCompare(b.t.kedaluwarsa || "9999")), tot = l.reduce((a, r) => a + r.sisa, 0);
+    const baris = l.map(({t, sisa}) => { const e = t.kedaluwarsa ? String(t.kedaluwarsa).slice(0, 10) : "", d = e ? hr(e) : null;
+      const ket = !e ? `<span class="mut">kedaluwarsa belum diisi</span>` : d < 0 ? `<b style="color:var(--red)">sudah lewat ${-d} hari (${tglId(e)})</b>` : d === 0 ? `<b style="color:var(--red)">kedaluwarsa hari ini</b>` : d === 1 ? `<b style="color:#B7791F">kedaluwarsa besok (${tglId(e)})</b>` : `kedaluwarsa ${tglId(e)} <span class="mut">(${d} hari lagi)</span>`;
+      return `<div class="rr"><div><b>${h(t.kue)}</b><div class="sm">${ket}</div><div class="mut sm">dititip ${tglId(String(t.tglTitip).slice(0, 10))}</div></div><div class="rn"><b>${angkaL(sisa)}</b><div class="mut sm">bungkus</div></div></div>`; }).join("");
+    return `<div class="card" style="margin-top:10px"><div class="row"><b>${h(tk(id).nama)}</b><span class="mut sm">${angkaL(tot)} bungkus masih di toko</span></div>${baris}</div>`; }).join("");
+  return `<div class="gh" style="margin-top:20px">Kue masih di toko</div>${bag}`;
+}
 const byNewest = (a, b) => (b.tglTitip + b.id).localeCompare(a.tglTitip + a.id);
 const komisiPct = t => n(t.hargaJual) > 0 ? Math.round((n(t.hargaJual) - n(t.hargaTitip)) / n(t.hargaJual) * 100) : null;
 const afterSave = r => r && r.queued ? render() : load();
@@ -362,6 +375,7 @@ const V = {
     const pen = S.titipan.filter(pending).sort(byNewest), unpaid = S.toko.reduce((a, t) => a + Math.max(0, owed(t.id) - paid(t.id)), 0);
     return head("Beranda", "Ringkasan titipan Anda", isM() ? `<button class="btn sm ghost" data-a="out">Keluar</button>` : "") + `<div id="alarm">${alarmHtml(alarms())}</div>${notifHtml()}
     <div class="stats"><div class="card">Menunggu hasil<b>${pen.length}</b></div><div class="card">Kue terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b></div><div class="card">Belum dibayar toko<b>${rp(unpaid)}</b></div><div class="card">Kue di rumah<b>${angka(S.kue.reduce((a, k) => { const x = stokKue(k); return a + (x ? Math.max(0, x.sisa) : 0); }, 0))}</b></div><div class="card">Loyang hari ini<b>${angka(S.loyang.filter(l => l.tanggal === today()).reduce((a, l) => a + n(l.jumlah), 0))}</b></div></div>
+    ${sisaToko()}
     ${stokTipis()}
     <div class="top" style="margin-top:24px"><h2>Menunggu hasil</h2><button class="btn sm" data-a="aTit">Titip Kue Baru</button></div>
     ${pen.length ? pen.slice(0, 8).map(item).join("") : empty("Belum ada titipan menunggu", "Catat kue yang Anda titip ke toko hari ini.", "Titip Kue Baru", "aTit")}`;
@@ -569,15 +583,16 @@ const kueForm = id => { const v = S.kue.find(k => k.id === id) || {}, nid = uid(
         Object.assign(row, {resepDari: "", resep: indukOf(src).resep || "", biayaLain: indukOf(src).biayaLain || "", hasil: o.hasil || src.hasil});
       } else if (v.resepDari) Object.assign(row, {resepDari: "", resep: indukOf(v).resep || "", biayaLain: indukOf(v).biayaLain || ""});
       return put("Kue", row); }); };
-const titForm = (id, preset) => {
+const titForm = (id, preset, lagi) => {
   if (!S.toko.length) return alert("Tambahkan toko dulu di tab Toko.");
   const v = S.titipan.find(t => t.id === id) || preset || {tglTitip: today()}, nid = uid();
   const kueOpt = [["", "Pilih kue"], ...S.kue.map(k => [k.nama, k.nama + (n(k.hargaJual) ? " · jual " + rp(k.hargaJual) : "")]), ...(v.kue && !kueNama(v.kue) ? [[v.kue, v.kue + " (belum ada di daftar kue)"]] : [])];
-  form(id ? "Ubah Titipan" : "Titip Kue Baru", [{k: "tokoId", l: "Toko", o: S.toko.map(t => [t.id, t.nama])}, {k: "kue", l: "Kue (pilih dari daftar kue)", o: kueOpt}, {k: "jumlah", l: "Jumlah dititip", t: "number", r: 1},
+  form(id ? "Ubah Titipan" : lagi ? "Titip Lagi" : "Titip Kue Baru", [{k: "tokoId", l: "Toko", o: S.toko.map(t => [t.id, t.nama])}, {k: "kue", l: "Kue (pilih dari daftar kue)", o: kueOpt}, {k: "jumlah", l: "Jumlah dititip", t: "number", r: 1},
     {k: "hargaJual", l: "Harga jual di toko (Rp)", t: "number"}, {k: "hargaTitip", l: "Harga titip (Rp)", t: "number", r: 1}, {k: "modal", l: "Harga modal per kue (Rp, boleh kosong)", t: "number"}, {k: "tglTitip", l: "Tanggal titip", t: "date", r: 1}, {k: "kedaluwarsa", l: "Kedaluwarsa (boleh kosong)", t: "date"}], v,
     o => { if (!o.kue) throw new Error("Pilih kuenya dulu. Kalau belum ada, tambahkan di tab Kue."); if (id && n(o.jumlah) < n(v.terjual)) throw new Error("Jumlah tidak boleh kurang dari yang sudah terjual"); const pl = id && v.status === "selesai" ? {pulang: String(n(o.jumlah) - n(v.terjual))} : {};
       return put("Titipan", {terjual: 0, status: "", pulang: "", ...v, ...o, ...pl, kueId: (kueNama(o.kue) || {}).id || v.kueId || "", jam: v.jam || nowJam(), id: v.id || nid}); },
-    {html: `<p class="sm" id="stkInfo" style="margin-top:10px"></p>`, after: (d, f) => {
+    {html: (lagi && !id ? `<p class="sm" style="margin:10px 0 0;padding:8px 10px;background:var(--sf);border-radius:10px">Titip lagi: toko, kue, jumlah, dan harga disalin dari titipan sebelumnya. <b>Tanggal titip diisi hari ini dan kedaluwarsa dihitung ulang</b> dari tanggal kue dibuat. Untuk kue atau toko lain, pakai tombol Titip Kue Baru.</p>` : "") + `<p class="sm" id="stkInfo" style="margin-top:10px"></p>`, after: (d, f) => {
+      if (lagi && !id) f.kedaluwarsa.dataset.auto = "1";
       const info = () => { const k = kueNama(f.kue.value), j = n(f.jumlah.value), box = $("#stkInfo"); if (!k) { box.innerHTML = ""; return; } const x = stokKue(k, id), ub = x ? umurKue(k) : null; let exp = "";
         if (ub && ub.length) { const tua = ub[0], tgl = new Date(Date.parse(tua.d + "T00:00:00Z") + skBatas * 864e5).toISOString().slice(0, 10);
           exp = `<br><span class="mut">Kue tertua dibuat ${tglId(tua.d)}, kedaluwarsa ${tglId(tgl)} (batas ${skBatas} hari).</span>`;
@@ -1081,7 +1096,7 @@ const A = {
     afterSave(await del("Kue", id)); },
   aTit: () => titForm(), eTit: id => titForm(id),
   ulang: id => { const t = S.titipan.find(x => x.id === id), off = t.kedaluwarsa && t.tglTitip ? Math.round((new Date(t.kedaluwarsa) - new Date(t.tglTitip)) / 864e5) : null;
-    titForm(null, {...t, id: undefined, terjual: 0, status: "", pulang: "", jam: "", tglTitip: today(), kedaluwarsa: off != null ? iso(new Date(Date.now() + off * 864e5)) : ""}); },
+    titForm(null, {...t, id: undefined, terjual: 0, status: "", pulang: "", jam: "", tglTitip: today(), kedaluwarsa: off != null ? iso(new Date(Date.now() + off * 864e5)) : ""}, true); },
   dTit: async id => { const t = S.titipan.find(x => x.id === id), uang = n(t.terjual) * n(t.hargaTitip);
     const ok = pending(t) && !n(t.terjual) ? confirm("Hapus titipan ini? Tidak bisa dikembalikan.")
       : (prompt(`Titipan ini sudah ada hasilnya (uang ${rp(uang)}). Kalau dihapus, uangnya hilang dari Rekap dan tidak bisa dikembalikan.\n\nKetik HAPUS untuk melanjutkan.`) || "").trim().toUpperCase() === "HAPUS";
