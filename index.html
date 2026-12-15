@@ -79,6 +79,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;font-weight:400}.chk in
 .sum b{white-space:nowrap;margin-left:8px}
 dialog .bar{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 20px;margin-bottom:-20px;z-index:2}
 .stk summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;text-decoration:underline dotted}
+.tg{margin-top:14px}.tgh{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--sf);border:0;border-radius:14px;padding:10px 14px;margin-bottom:6px;font:inherit;color:inherit;border-left:4px solid #3E9E5F;cursor:pointer}.tgh i{font-style:normal;color:var(--dk)}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px}.vc{background:var(--sf);border-radius:14px;padding:12px 14px}.vc.on{outline:2px solid #3E9E5F;background:#fff}.vn{margin-top:6px}.vn b{font-size:22px}.vm{margin-top:6px}.vm b{font-size:18px}
 @media(min-width:1100px){.mgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}.mside{grid-column:2;grid-row:1;position:sticky;top:14px}.mmain{grid-column:1;grid-row:1;min-width:0}}
 .kd{margin-top:20px}
@@ -311,7 +312,14 @@ const banner = () => { const q = qget().length, off = offline || !navigator.onLi
 function selaras() { S.titipan.forEach(t => { if (t.kueId) { const k = S.kue.find(x => x.id === t.kueId); if (k) t.kue = k.nama; } }); }
 function render() { selaras(); const pos = [...document.querySelectorAll(".kol")].map(x => x.scrollTop); $("#nav").innerHTML = navHtml(); $("#app").innerHTML = banner() + V[tab](); document.querySelectorAll(".kol").forEach((x, i) => { x.scrollTop = pos[i] || 0; }); }
 const empty = (t, p, b, a) => `<div class="empty"><h2>${t}</h2><p>${p}</p><button class="btn" data-a="${a}">${b}</button></div>`;
-const tBuka = new Set();
+const tBuka = new Set(), tgBuka = new Set(), tgTutup = new Set();
+// Titipan dikelompokkan per tanggal titip, tiap tanggal berupa folder yang bisa dibuka atau ditutup.
+function perTanggal(list, kunci) {
+  const g = {}; list.forEach(t => { const d = String(t.tglTitip).slice(0, 10); (g[d] = g[d] || []).push(t); });
+  return Object.keys(g).sort().reverse().map(d => { const k = kunci + "|" + d, hb = hariBeda(d, today()), awal = kunci === "p" || hb <= 1, buka = tgBuka.has(k) || (awal && !tgTutup.has(k)), rows = g[d],
+      lbl = hb === 0 ? "Hari ini" : hb === 1 ? "Kemarin" : tglId(d), ter = rows.reduce((a, t) => a + n(t.terjual), 0), uang = rows.reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0);
+    return `<div class="tg"><button class="tgh" data-a="tgTog" data-id="${k}" aria-expanded="${buka}"><span><b>${lbl}</b>${hb > 1 ? "" : ` <span class="mut sm">${tglId(d)}</span>`}<span class="mut sm" style="display:block">${rows.length} titipan${kunci === "d" ? ` · terjual ${angkaL(ter)} · ${rp(uang)}` : ""}</span></span><i>${buka ? "▾" : "▸"}</i></button>${buka ? rows.map(item).join("") : ""}</div>`; }).join("");
+}
 const item = t => {
   const done = !pending(t), ringkas = done && !tBuka.has(t.id), tok = tk(t.tokoId), jam = tok.jamTutup, due = !done && t.kedaluwarsa && t.kedaluwarsa <= tomorrow(), kp = komisiPct(t), kn = kueNama(t.kue), jual = n(t.hargaJual) || (kn ? n(kn.hargaJual) : 0);
   const pl = done ? '<span class="pill n">Selesai</span>' : due ? '<span class="pill w">Segera kedaluwarsa</span>' : '<span class="pill w">Menunggu hasil</span>';
@@ -457,7 +465,7 @@ const V = {
   Titipan() {
     const l = [...S.titipan].sort(byNewest), p = l.filter(pending), d = l.filter(t => !pending(t));
     return head("Titipan", "Kue yang dititip ke toko", `<button class="btn" data-a="aTit">Titip Kue Baru</button>`) + inner() +
-      (l.length ? `<div class="kolom"><section class="kol kp" aria-label="Menunggu hasil" tabindex="0"><div class="gh">Menunggu hasil</div>${p.length ? p.map(item).join("") : `<p class="mut">Tidak ada titipan yang menunggu.</p>`}</section><section class="kol kd" aria-label="Selesai" tabindex="0"><div class="gh">Selesai</div>${d.length ? d.slice(0, 20).map(item).join("") : `<p class="mut">Belum ada yang selesai.</p>`}${d.length > 20 ? `<p class="mut" style="margin-top:12px">Menampilkan 20 terbaru. Riwayat lengkap ada di Laporan > Riwayat.</p>` : ""}</section></div>`
+      (l.length ? `<div class="kolom"><section class="kol kp" aria-label="Menunggu hasil" tabindex="0"><div class="gh">Menunggu hasil</div>${p.length ? perTanggal(p, "p") : `<p class="mut">Tidak ada titipan yang menunggu.</p>`}</section><section class="kol kd" aria-label="Selesai" tabindex="0"><div class="gh">Selesai</div>${d.length ? perTanggal(d.slice(0, 80), "d") : `<p class="mut">Belum ada yang selesai.</p>`}${d.length > 80 ? `<p class="mut" style="margin-top:12px">Menampilkan 80 terbaru. Riwayat lengkap ada di Laporan > Riwayat.</p>` : ""}</section></div>`
       : empty("Belum ada titipan", "Catat kue pertama yang Anda titip ke toko.", "Titip Kue Baru", "aTit"));
   },
   Toko() {
@@ -1188,6 +1196,7 @@ const A = {
   hub: async (id, b) => { const sel = b.closest(".hub").querySelector("select"), k = S.kue.find(x => x.id === sel.value), t = S.titipan.find(x => x.id === id); if (!k || !t) return kabar("Pilih kuenya dulu.");
     try { afterSave(await put("Titipan", {...t, kue: k.nama, kueId: k.id})); } catch (x) { kabar("Gagal menyimpan: " + x.message); } },
   sbTog: id => { sbTutup.has(id) ? sbTutup.delete(id) : sbTutup.add(id); render(); }, sbT: id => sbForm(id, "tambah"), sbK: id => sbForm(id, "kurang"),
+  tgTog: k => { const d = k.split("|"), hb = hariBeda(d[1], today()), awal = d[0] === "p" || hb <= 1, buka = tgBuka.has(k) || (awal && !tgTutup.has(k)); if (buka) { tgBuka.delete(k); tgTutup.add(k); } else { tgTutup.delete(k); tgBuka.add(k); } render(); },
   tTog: id => { tBuka.has(id) ? tBuka.delete(id) : tBuka.add(id); render(); }, stTog: () => { stSemua = !stSemua; render(); },
   skTog: id => { skTutup.has(id) ? skTutup.delete(id) : skTutup.add(id); render(); },
   sb: id => { skBatas = n(id) || 3; try { localStorage.skBatas = String(skBatas); } catch {} render(); },
