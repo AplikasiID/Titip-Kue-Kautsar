@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select{font:inherit;color:inherit}h1{margin:0 0 4px;font-size:26px;font-weight:800}h2{margin:0;font-size:18px;font-weight:800}p{margin:0}
 .mut{color:var(--mut);font-size:14px}a{color:var(--dk);font-weight:700}
-#app{min-height:100vh;padding:max(24px,env(safe-area-inset-top)) 20px 110px;max-width:760px;margin:auto}
+#app{min-height:100vh;padding:max(24px,env(safe-area-inset-top)) 20px 120px;max-width:760px;margin:auto}
 [hidden]{display:none!important}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--bd);padding:8px 0 max(12px,env(safe-area-inset-bottom))}
 nav button{background:none;border:0;padding:10px 12px;font-size:13px;font-weight:700;color:var(--mut);min-height:44px;cursor:pointer}nav .on{color:var(--dk)}
@@ -49,12 +49,16 @@ body.auth #app{margin:0;max-width:none;padding:0;min-height:100vh}
 .seg{display:inline-flex;background:var(--sf);border-radius:14px;padding:4px;gap:4px}.seg button{min-height:44px;padding:0 20px;border:0;border-radius:11px;background:transparent;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.seg button.on{background:#fff;color:var(--dk)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--bd);background:#fff;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.chip.on{border-color:#3E9E5F;background:var(--sf);color:var(--dk)}
 .top2{margin-top:16px}.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.hero{padding:16px 18px}.heroN{display:block;font-size:34px;font-weight:800;line-height:1.15;margin-top:4px}.heroN.neg{color:var(--red)}.cat{margin-top:12px}.cat summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--dk);min-height:32px;display:flex;align-items:center}.stats.s2{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.s2 .card{display:flex;flex-direction:column;gap:2px}
+.bh{margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}.stats.s3 .card{padding:12px;font-size:12.5px;line-height:1.3}.stats.s3 b{font-size:20px;margin-top:4px}.stats.s3 .mut{display:block;margin-top:2px}.stats.s3 .card.hl{grid-column:auto}
+.card .acts .btn.sm{min-height:36px;padding:0 12px;font-size:13px}.card .acts .lnk{font-size:13px;min-height:36px}.pill{white-space:nowrap}.top h1{line-height:1.15}.top .mut{font-size:14px}
+@media(max-width:899px){h1{font-size:24px}.card{border-radius:16px}.ks small{font-size:10.5px}.ks b{font-size:14px}.gh{margin:14px 0 6px}}
 .gcols{display:grid;gap:12px;margin-top:12px}.gcols .card{margin:0}.meter{margin-top:6px;height:10px;border-radius:99px;background:var(--sf)}.meter i{display:block;height:10px;border-radius:99px;background:#3E9E5F}
 .gh{margin:16px 0 8px;font-size:14px;font-weight:800}.rcards .card{padding:12px 16px;margin-top:8px}.rk{display:flex;align-items:center;gap:8px;min-width:0}.rk b{overflow-wrap:anywhere}
 .pill.n{background:#EAF0EC;color:var(--mut)}
 .rtab{display:none}
 .t{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;overflow:clip;background:#fff;border:1px solid var(--bd);border-radius:14px}.t th{text-align:left;padding:12px;font-size:12px;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--bd)}.t td{padding:14px 12px;font-size:14px;border-bottom:1px solid var(--bd);overflow-wrap:anywhere}.t tbody tr:last-child td{border-bottom:0}
-@media(max-width:899px){nav{padding:0 0 max(8px,env(safe-area-inset-bottom))}nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 2px;font-size:12px;min-height:56px}.ni{width:56px;height:28px;border-radius:99px;display:flex;align-items:center;justify-content:center}nav .on .ni{background:var(--sf)}}
+@media(max-width:899px){nav{padding:0 0 max(8px,env(safe-area-inset-bottom))}nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 2px;font-size:12px;min-height:56px}.ni{position:relative;width:56px;height:28px;display:flex;align-items:center;justify-content:center}nav button{color:#8A9A90;font-weight:600;position:relative}nav button.on{color:#2E8B57;font-weight:700}nav .on .ni{background:none}nav .on svg{fill:rgba(62,158,95,.18);stroke-width:2.1}nav button.on .nb{border-color:#E3F4EA}nav{left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));padding:6px;border:0;border-radius:30px;background:#fff;box-shadow:0 4px 22px rgba(20,60,35,.18),0 0 0 1px rgba(20,60,35,.06);gap:2px}nav button{border-radius:24px;min-height:58px;padding:7px 0 5px}nav button.on{background:#E3F4EA}nav .nb{position:absolute;top:3px;left:50%;margin-left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#2E8B57;color:#fff;font:700 11px/18px inherit;font-style:normal;text-align:center;box-sizing:border-box;border:2px solid #fff;line-height:14px}}
 .dlg2{border:0;border-radius:22px;padding:22px 20px 18px;width:min(400px,90vw);background:var(--bg);color:var(--ink);box-shadow:0 18px 50px rgba(10,30,18,.35)}.dlg2::backdrop{background:rgba(18,38,26,.6)}.dlg2 h3{margin:0 0 8px;font-size:19px;font-weight:800}.dlg2 p{margin:0;font-size:16px;line-height:1.5;white-space:pre-line}.dlg2 .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:800;margin-bottom:10px;background:var(--sf);color:var(--dk)}.dlg2 .ic.red{background:#FBE4E1;color:#B3261E}.dlg2 .bt{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.dlg2 .bt .btn{flex:1 1 120px}
 dialog{max-height:92vh;overflow:auto}
 .two{display:flex;gap:12px;margin-top:14px}.two .card{flex:1;margin:0}.two b{display:block;font-size:20px;font-weight:800;white-space:nowrap}
@@ -307,7 +311,7 @@ function navHtml() {
       return `<button class="fh" data-a="fold" data-id="${nama}" aria-expanded="${buka}"><span>${nama}</span><i>${buka ? "▾" : "▸"}</i></button>` + (buka ? g.map(t => btn(t, "fc")).join("") : ""); };
     return btn("Beranda") + folder("Bahan & Modal", G2) + folder("Penjualan", G1) + btn("Laporan") + `<button data-a="out">Keluar</button>`; }
   const on = G1.includes(tab) ? "Titipan" : G2.includes(tab) ? "Modal" : tab;
-  return TABS_M.map(t => `<button data-a="tab" data-id="${t}" class="${t === on ? "on" : ""}"><span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVI[t]}</svg></span>${t}</button>`).join("");
+  return TABS_M.map(t => `<button data-a="tab" data-id="${t}" class="${t === on ? "on" : ""}"><span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAVI[t]}</svg></span>${t}${t === "Titipan" && S.titipan && S.titipan.filter(pending).length ? `<em class="nb">${Math.min(99, S.titipan.filter(pending).length)}</em>` : ""}</button>`).join("");
 }
 const banner = () => { const q = qget().length, off = offline || !navigator.onLine; return off || q ? `<div class="alarm" role="status" style="margin:0 0 16px">${off ? "<b>Mode offline.</b> Catatan disimpan di HP dan dikirim otomatis saat sinyal kembali." : ""}${q ? ` ${q} catatan menunggu dikirim.` : ""}${off ? "" : ` <button class="btn sm" data-a="flush">Kirim sekarang</button>`}</div>` : ""; };
 // Titipan yang punya kueId selalu memakai nama kue terbaru, jadi mengganti nama kue tidak memutus sambungan stok.
@@ -331,8 +335,8 @@ const item = t => {
   const acts = (done ? `<button class="btn sm ghost" data-a="hasil" data-id="${t.id}">Ubah hasil</button>` : `<button class="btn sm" data-a="hasil" data-id="${t.id}">Catat hasil</button>`) +
     `<button class="btn sm ghost" data-a="ulang" data-id="${t.id}">Titip lagi</button><button class="btn sm ghost" data-a="eTit" data-id="${t.id}">Ubah</button>` + (done ? `<button class="lnk" data-a="tTog" data-id="${t.id}">Ringkas</button>` : "") + `<button class="lnk" style="color:var(--red)" data-a="dTit" data-id="${t.id}">Hapus</button>`;
   if (ringkas) return `<div class="card" style="padding:12px 16px"><button class="kh" data-a="tTog" data-id="${t.id}" aria-expanded="false" style="width:100%;text-align:left"><span class="kt"><b style="overflow-wrap:anywhere">${h(tok.nama)}</b><i class="kchev">▸</i></span><span class="mut sm" style="display:block">${h(t.kue)} · ${tglId(t.tglTitip)}${dbt ? " · dibuat " + dbt : ""}${dbt && kdl ? " → exp " + kdl : ""}</span><span class="sm" style="display:block;margin-top:2px">Terjual ${n(t.terjual)} dari ${n(t.jumlah)} · <b>${rp(n(t.terjual) * n(t.hargaTitip))}</b></span></button></div>`;
-  return `<div class="card"><div class="row"><div style="min-width:0"><b style="font-size:17px;overflow-wrap:anywhere">${h(tok.nama)}</b><div class="mut sm">${tglId(t.tglTitip)}${jam && !done ? " · Tutup " + h(jam) : ""}</div></div>${pl}</div>
-  <div style="margin-top:10px"><b>${h(t.kue)}</b><div class="mut sm">${jual ? "Harga jual " + rp(jual) + " · " : ""}Harga titip ${rp(t.hargaTitip)}${kp != null ? " · komisi toko " + kp + "%" : ""}</div></div>
+  return `<div class="card"><div class="row"><div style="min-width:0"><b style="font-size:16px;overflow-wrap:anywhere">${h(tok.nama)}</b><div class="mut sm">${tglId(t.tglTitip)}${jam && !done ? " · Tutup " + h(jam) : ""}</div></div>${pl}</div>
+  <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--sf)"><b>${h(t.kue)}</b><div class="mut sm">${jual ? "Jual " + rp(jual) + " · " : ""}Titip ${rp(t.hargaTitip)}${kp != null ? " · Komisi " + kp + "%" : ""}</div></div>
   <div class="ks">${boxes}</div>${kn ? "" : `<p class="sm" style="margin-top:8px;color:var(--red)">Nama kue belum cocok dengan daftar kue, jadi stok kue belum berkurang. Hubungkan di tab Stok Kue.</p>`}${done ? `<p style="margin-top:8px;font-weight:700">Uang dari toko ${rp(n(t.terjual) * n(t.hargaTitip))}</p>` : ""}<div class="acts">${acts}</div></div>`;
 };
 // Pengingat jam tutup toko (berjalan selama aplikasi terbuka)
@@ -406,8 +410,10 @@ function grafikBody(N) {
   const sel = S.titipan.filter(t => !pending(t) && t.tglTitip >= from && t.tglTitip <= today()), adaModal = sel.some(t => n(t.modal) > 0);
   const pend = sel.reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0), mod = sel.reduce((a, t) => a + n(t.jumlah) * n(t.modal), 0), rugi = sel.reduce((a, t) => a + n(t.pulang) * n(t.modal), 0);
   return `<div class="top2">${rangeSeg()}</div>
-  <div class="stats"><div class="card">Kue terjual<b>${total}</b></div><div class="card">Uang diterima<b>${rp(uang)}</b></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} kue</b></div>${adaModal ? `<div class="card">Untung menurut resep<b>${rp(pend - mod)}</b><span class="mut sm">Modal kue dibawa pulang ${rp(rugi)}</span></div>` : ""}${blj > 0 ? `<div class="card">Belanja bahan<b>${rp(blj)}</b></div><div class="card">Sisa uang<b${uang - blj < 0 ? ' style="color:var(--red)"' : ""}>${rpN(uang - blj)}</b><span class="mut sm">Uang diterima dikurangi belanja</span></div>` : ""}</div>
-  ${labaHtml(labaPeriode(from, today()), N + " hari terakhir")}${untungKueHtml(from, today())}
+  ${labaHtml(labaPeriode(from, today()), N + " hari terakhir")}
+  <div class="stats s2"><div class="card">Kue terjual<b>${total}</b><span class="mut sm">dalam ${N} hari</span></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} kue</b><span class="mut sm">terjual</span></div></div>
+  <div class="card" style="margin-top:12px"><b>Uang masuk dan belanja</b><div class="sum"><div><span>Uang diterima dari toko</span><b>${rp(uang)}</b></div>${blj > 0 ? `<div><span>Belanja bahan</span><b>${rpBiaya(blj)}</b></div><div><span>Sisa uang</span><b${uang - blj < 0 ? ' style="color:var(--red)"' : ""}>${rpN(uang - blj)}</b></div>` : ""}</div>${blj > 0 ? `<p class="mut sm" style="margin-top:8px">${uang - blj < 0 ? "Belanja lebih besar dari uang yang diterima. Bahannya masih tersimpan sebagai stok, jadi belum tentu rugi." : "Sisa uang = uang diterima dikurangi belanja bahan."}</p>` : ""}</div>
+  ${untungKueHtml(from, today())}
   <div class="gcols"><div class="card"><b>Kue terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), N <= 7 ? 1 : 5, total)}</div></div>
   <div class="card"><b>Terlaris per toko</b>${rows.length ? rows.map(([id, v]) => `<div style="margin-top:14px"><div class="row" style="font-size:14px"><span style="font-weight:600">${h(tk(id).nama)}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.round(100 * v / mx)}%"></i></div></div>`).join("") : `<p class="mut" style="margin-top:8px">Belum ada penjualan tercatat.</p>`}</div></div>
   ${S.jual.length ? "" : `<p class="mut" style="margin-top:12px">Grafik terisi setelah Anda memakai tombol Catat hasil.</p>`}`;
@@ -459,7 +465,10 @@ const V = {
   Beranda() {
     const pen = S.titipan.filter(pending).sort(byNewest), unpaid = S.toko.reduce((a, t) => a + Math.max(0, owed(t.id) - paid(t.id)), 0);
     return head("Beranda", "Ringkasan titipan Anda", isM() ? `<button class="btn sm ghost" data-a="out">Keluar</button>` : "") + `<div id="alarm">${alarmHtml(alarms())}</div>${notifHtml()}
-    <div class="stats"><div class="card">Menunggu hasil<b>${pen.length}</b></div><div class="card">Kue terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b></div><div class="card">Belum dibayar toko<b>${rp(unpaid)}</b></div><div class="card">Kue di rumah<b>${angka(S.kue.reduce((a, k) => { const x = stokKue(k); return a + (x ? Math.max(0, x.sisa) : 0); }, 0))}</b></div><div class="card">Loyang hari ini<b>${angka(S.loyang.filter(l => l.tanggal === today()).reduce((a, l) => a + n(l.jumlah), 0))}</b></div><div class="card">Kue di toko<b>${angka(S.titipan.filter(pending).reduce((a, t) => a + Math.max(0, n(t.jumlah) - n(t.terjual)), 0))}</b></div></div>
+    <div class="gh bh">Titipan</div>
+    <div class="stats s3"><div class="card">Menunggu hasil<b>${pen.length}</b></div><div class="card">Kue di toko<b>${angka(S.titipan.filter(pending).reduce((a, t) => a + Math.max(0, n(t.jumlah) - n(t.terjual)), 0))}</b></div><div class="card hl">Belum dibayar<b>${rp(unpaid)}</b></div></div>
+    <div class="gh bh">Kue dan loyang</div>
+    <div class="stats s3"><div class="card">Kue di rumah<b>${angka(S.kue.reduce((a, k) => { const x = stokKue(k); return a + (x ? Math.max(0, x.sisa) : 0); }, 0))}</b></div><div class="card">Loyang hari ini<b>${angka(S.loyang.filter(l => l.tanggal === today()).reduce((a, l) => a + n(l.jumlah), 0))}</b></div><div class="card">Kue terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b><span class="mut sm">sejak awal</span></div></div>
     ${cekHtml()}${sisaToko()}
     ${stokTipis()}
     <div class="top" style="margin-top:24px"><h2>Menunggu hasil</h2><button class="btn sm" data-a="aTit">Titip Kue Baru</button></div>
@@ -703,7 +712,7 @@ const titForm = (id, preset, lagi) => {
       f.kue.addEventListener("change", () => { f.dibuat.value = ""; pilihan(); info(); }); f.dibuat.addEventListener("change", () => { delete f.kedaluwarsa.dataset.touched; f.kedaluwarsa.dataset.auto = "1"; f.kedaluwarsa.value = ""; info(); });
       pilihan();
       f.addEventListener("input", info); f.addEventListener("change", info); info();
-      { const m = kueNama(f.kue.value); if (m && !n(f.modal.value) && modalKue(m)) f.modal.value = modalKue(m); if (m && !n(f.hargaJual.value) && n(m.hargaJual)) f.hargaJual.value = m.hargaJual; }
+      { const m = kueNama(f.kue.value); if (m && (lagi || !n(f.modal.value)) && modalKue(m)) f.modal.value = modalKue(m); if (m && !n(f.hargaJual.value) && n(m.hargaJual)) f.hargaJual.value = m.hargaJual; }
       if (id) return;
       const fill = () => { const nama = f.kue.value.trim().toLowerCase(); if (!nama) return;
         const last = [...S.titipan].filter(t => t.tokoId === f.tokoId.value && t.kue.trim().toLowerCase() === nama).sort(byNewest)[0], m = S.kue.find(k => k.nama.trim().toLowerCase() === nama), src = last || m; if (!src) return;
@@ -1075,7 +1084,7 @@ function labaHtml(L, ket) {
   if (L.terbuang) rows.push(brs("Bahan terbuang atau dipakai di luar loyang", rpBiaya(L.terbuang)));
   if (L.selisih) rows.push(brs("Selisih hitung ulang stok", rpBiaya(L.selisih)));
   const notes = ["Harga bahan dihitung dari harga belanja terakhir sebelum tanggal loyang (jika belum ada catatan belanja, memakai harga di tab Barang).", L.kurangBungkus > 0 ? `Sudah termasuk hasil loyang yang kurang dari resep: ${angkaL(L.kurangBungkus)} bungkus (sekitar ${rp(Math.round(L.kurangNilai))}).` : "", L.kueKurang > 0 ? `Kue tidak terjual (dimakan, dibagikan, atau terbuang): ${angkaL(L.kueKurang)} bungkus, modal sekitar ${rp(Math.round(L.kueKurangNilai))}. Sudah termasuk dalam biaya loyang.` : "", L.tanpaResep > 0 ? `${angkaL(L.tanpaResep)} loyang belum punya takaran di tab Modal, biayanya belum dihitung.` : "", "Loyang yang kuenya belum terjual tetap dihitung sebagai biaya."].filter(Boolean);
-  return `<div class="card" style="margin-top:12px"><div class="row"><div><b>Untung bersih sebenarnya</b><div class="mut sm">${h(ket)}${pct != null ? " · " + pct + "% dari uang toko" : ""}</div></div><b style="font-size:22px;white-space:nowrap${L.laba < 0 ? ";color:var(--red)" : ""}">${rpN(Math.round(L.laba))}</b></div><div class="sum">${rows.join("")}</div>${notes.map(x => `<p class="mut sm" style="margin-top:8px">${h(x)}</p>`).join("")}</div>`;
+  return `<div class="card hero" style="margin-top:12px"><div class="mut sm">Untung bersih sebenarnya · ${h(ket)}</div><b class="heroN${L.laba < 0 ? " neg" : ""}">${rpN(Math.round(L.laba))}</b>${pct != null ? `<div class="mut sm">${pct}% dari uang toko${L.laba < 0 ? " (rugi)" : ""}</div>` : ""}<div class="gh" style="margin:14px 0 6px;font-size:13px">Dari mana angkanya</div><div class="sum">${rows.join("")}</div>${notes.length ? `<details class="cat"><summary>Catatan cara menghitung</summary>${notes.map(x => `<p class="mut sm" style="margin-top:8px">${h(x)}</p>`).join("")}</details>` : ""}</div>`;
 }
 
 // ---- Daftar belanja otomatis ----
@@ -1223,7 +1232,7 @@ const A = {
   dLoy: async id => { if (await tanya("Hapus catatan loyang ini? Bahan yang tadi dikurangi kembali ke stok.")) afterSave(await del("Loyang", id)); }, gr: id => { gDays = n(id); render(); }, gf: id => { gFilter = id; render(); },
   notif: async () => { try { await Notification.requestPermission(); } catch {} render(); },
   eye: () => { const i = $("#login input"), b = $("#eye"), s = i.type === "password"; i.type = s ? "text" : "password"; b.textContent = s ? "Sembunyikan" : "Tampilkan"; },
-  tab: id => { tab = id; render(); scrollTo(0, 0); }, x: () => $("#dlg").close(),
+  tab: id => { tab = id; render(); scrollTo(0, 0); const on = document.querySelector(".top2 .seg button.on"); if (on && on.scrollIntoView) on.scrollIntoView({inline: "center", block: "nearest"}); }, x: () => $("#dlg").close(),
   out: async () => { try { await api("logout"); } catch {} localStorage.removeItem("tk"); showLogin(); },
   flush: () => flushQ().then(load),
   aToko: () => tokoForm(), eToko: id => tokoForm(id),
@@ -1269,6 +1278,16 @@ const A = {
   rkAll: id => { const cur = rk[id] || {}; rk[id] = {...cur, all: !cur.all}; render(); }
 };
 document.addEventListener("input", e => { if (e.target.id !== "cari") return; const q = e.target.value.trim().toLowerCase(); document.querySelectorAll("[data-n]").forEach(x => { x.hidden = !!q && !x.dataset.n.includes(q); }); });
+// Geser kiri/kanan di HP untuk pindah antar tab di menu atas.
+(() => { let x0 = 0, y0 = 0, ok = false;
+  const boleh = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { if (/^(INPUT|SELECT|TEXTAREA|DIALOG)$/.test(e.tagName)) return false; if (e.scrollWidth > e.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(e).overflowX)) return false; } return true; };
+  document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; ok = e.touches.length === 1 && isM() && !$("#dlg").open && !document.querySelector("dialog[open]") && boleh(e.target); }, {passive: true});
+  document.addEventListener("touchend", e => { if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > 60 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const g = G2.includes(tab) ? G2 : G1.includes(tab) ? G1 : null; if (!g) return;
+    const i = g.indexOf(tab) + (dx < 0 ? 1 : -1); if (i < 0 || i >= g.length) return;
+    tab = g[i]; render(); scrollTo(0, 0); const on = document.querySelector(".top2 .seg button.on"); if (on && on.scrollIntoView) on.scrollIntoView({inline: "center", block: "nearest"}); }, {passive: true});
+})();
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.id, b); });
 matchMedia("(min-width:900px)").addEventListener("change", () => { if (!$("#nav").hidden) render(); });
 addEventListener("online", () => flushQ().then(load));
