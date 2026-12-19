@@ -901,8 +901,8 @@ const pakForm = id => {
 };
 // ---- Stok kue jadi: dibuat (Loyang) + pulang dari toko + penyesuaian - dititip ----
 let sk = "", skDays = 14;
-const ADJ = [["Stok awal (yang sudah ada di rumah)", 1], ["Koreksi tambah (hitung ulang)", 1], ["Rusak atau terbuang", -1], ["Dimakan di rumah", -1], ["Dijual langsung atau dibagikan", -1], ["Koreksi kurang (hitung ulang)", -1]];
-const adjSign = a => (ADJ.find(x => x[0] === a.alasan) || [0, -1])[1];
+const ADJ = [["Stok awal (kue yang sudah ada di rumah)", 1], ["Koreksi tambah (hitung ulang)", 1], ["Rusak atau terbuang", -1], ["Dimakan di rumah", -1], ["Dijual langsung atau dibagikan", -1], ["Koreksi kurang (hitung ulang)", -1]];
+const adjSign = a => /^Stok awal/.test(a.alasan || "") ? 1 : (ADJ.find(x => x[0] === a.alasan) || [0, -1])[1];
 const kueStok = x => S.kue.find(k => k.id === x.kueId) || kueNama(x.kue);
 const tglHasil = t => { const j = S.jual.find(x => x.id === "h:" + t.id); return String((j && j.waktu) || t.tglTitip).slice(0, 10); };
 function stokKue(k, ex, exA) {
