@@ -48,7 +48,7 @@ body.auth #app{margin:0;max-width:none;padding:0;min-height:100vh}
 @media(max-width:899px){.auth-wrap{flex-direction:column}.auth-side{flex:none;align-items:center;text-align:center;padding:72px 24px 40px;justify-content:flex-start}.auth-side .brand{flex-direction:column;gap:18px;font-size:30px}.auth-side .logo{width:72px;height:72px;border-radius:20px}.mid,.foot{display:none}.tag{display:block;margin-top:6px;color:var(--mut);font-size:15px;line-height:1.5;max-width:280px}.auth-main{flex:1;background:#fff;border-radius:28px 28px 0 0;border-top:1px solid var(--bd);align-items:flex-start;padding:36px 24px 24px}.auth-card{border:0;border-radius:0;padding:0;max-width:none}}
 .seg{display:inline-flex;background:var(--sf);border-radius:14px;padding:4px;gap:4px}.seg button{min-height:44px;padding:0 20px;border:0;border-radius:11px;background:transparent;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.seg button.on{background:#fff;color:var(--dk)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--bd);background:#fff;font-weight:700;font-size:14px;color:var(--mut);cursor:pointer}.chip.on{border-color:#3E9E5F;background:var(--sf);color:var(--dk)}
-.top2{margin-top:16px}.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.top2{margin-top:8px;position:sticky;top:0;z-index:30;background:var(--bg);padding:8px 0}.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
 .hero{padding:16px 18px}.heroN{display:block;font-size:34px;font-weight:800;line-height:1.15;margin-top:4px}.heroN.neg{color:var(--red)}.cat{margin-top:12px}.cat summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--dk);min-height:32px;display:flex;align-items:center}.stats.s2{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.s2 .card{display:flex;flex-direction:column;gap:2px}
 .bh{margin:18px 0 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:0}.stats.s3 .card{padding:12px;font-size:12.5px;line-height:1.3}.stats.s3 b{font-size:20px;margin-top:4px}.stats.s3 .mut{display:block;margin-top:2px}.stats.s3 .card.hl{grid-column:auto}
 .card .acts .btn.sm{min-height:36px;padding:0 12px;font-size:13px}.card .acts .lnk{font-size:13px;min-height:36px}.pill{white-space:nowrap}.top h1{line-height:1.15}.top .mut{font-size:14px}
@@ -374,7 +374,7 @@ const chartW = () => {
   const wide = innerWidth >= 900, box = wide ? Math.min(innerWidth - 240, 960) - 96 : innerWidth - 40;
   return Math.max(240, Math.min(800, wide ? (box - 16) * 2 / 3 - 32 : box - 32));
 };
-function chartSvg(vals, labels, w, every, total, ket = "kue terjual per hari", sat = "kue") {
+function chartSvg(vals, labels, w, every, total, ket = "produk terjual per hari", sat = "kue") {
   const H = 210, top = 24, base = H - 26, ph = base - top, mx = Math.max(...vals, 1), slot = w / vals.length, bw = Math.min(40, Math.max(8, slot * .62));
   let o = [0, .5, 1].map(g => `<line x1="0" x2="${w}" y1="${base - ph * g}" y2="${base - ph * g}" stroke="#CBE6D3"/>`).join("");
   vals.forEach((v, i) => {
@@ -391,14 +391,23 @@ const titipJual = j => S.titipan.find(t => t.id === j.titipanId);
 const tglJual = j => String((titipJual(j) || {}).tglTitip || j.waktu).slice(0, 10);
 const jamJual = j => tglJual(j) === String(j.waktu).slice(0, 10) ? String(j.waktu).slice(11, 16) : (titipJual(j) || {}).jam || "";
 // Untung per kue menurut modal dari resep (tab Modal): terjual × (harga titip − modal per bungkus).
+function jenisHtml(from, to) {
+  if (!S.kue.some(gor)) return "";
+  const g = {Kue: {q: 0, uang: 0, modal: 0}, Gorengan: {q: 0, uang: 0, modal: 0}};
+  S.titipan.filter(t => { const d = String(t.tglTitip).slice(0, 10); return d >= from && d <= to && n(t.terjual) > 0; }).forEach(t => { const k = kueNama(t.kue), a = g[jenisK(k)], m = k ? modalKue(k) : n(t.modal);
+    a.q += n(t.terjual); a.uang += n(t.terjual) * n(t.hargaTitip); a.modal += n(t.terjual) * m; });
+  const tot = g.Kue.uang + g.Gorengan.uang;
+  return `<div class="card" style="margin-top:12px"><b>Kue dan gorengan</b> <span class="mut sm">dipisah per jenis</span><div class="kgrid2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">${["Kue", "Gorengan"].map(j => { const a = g[j], u = a.uang - a.modal, pc = tot > 0 ? Math.round(100 * a.uang / tot) : 0;
+    return `<div style="background:var(--sf);border-radius:14px;padding:12px"><b>${j}</b><div style="font-size:20px;font-weight:800;margin-top:4px">${angkaL(a.q)}</div><div class="mut sm">${j === "Kue" ? "bungkus" : "biji"} terjual</div><div class="sm" style="margin-top:8px">Uang <b>${rp(a.uang)}</b> <span class="mut">(${pc}%)</span></div><div class="sm">Untung modal resep <b style="color:${u < 0 ? "var(--red)" : "var(--dk)"}">${rpN(Math.round(u))}</b></div></div>`; }).join("")}</div></div>`;
+}
 function untungKueHtml(from, to) {
   const g = {};
   S.titipan.filter(t => { const d = String(t.tglTitip).slice(0, 10); return d >= from && d <= to && n(t.terjual) > 0; }).forEach(t => { const k = kueNama(t.kue), key = k ? k.id : "n_" + t.kue, m = k ? modalKue(k) : n(t.modal), a = g[key] = g[key] || {nama: k ? k.nama : t.kue, terjual: 0, uang: 0, modal: 0, tanpa: !(m > 0)};
     a.terjual += n(t.terjual); a.uang += n(t.terjual) * n(t.hargaTitip); a.modal += n(t.terjual) * m; });
   const rows = Object.values(g).sort((a, b) => (b.uang - b.modal) - (a.uang - a.modal)); if (!rows.length) return "";
   const tot = rows.reduce((a, r) => ({uang: a.uang + r.uang, modal: a.modal + r.modal}), {uang: 0, modal: 0});
-  return `<div class="card" style="margin-top:12px"><b>Untung per kue</b> <span class="mut sm">menurut modal resep</span>${rows.map(r => { const u = r.uang - r.modal, pc = r.uang > 0 ? Math.round(100 * u / r.uang) : 0;
-    return `<div class="rr"><div><b>${h(r.nama)}</b><div class="mut sm">${angkaL(r.terjual)} terjual · uang ${rp(r.uang)} · modal ${rp(Math.round(r.modal))}${r.tanpa ? " (modal belum diisi)" : ""}</div></div><div class="rn"><b style="color:${u < 0 ? "var(--red)" : "var(--dk)"}">${rpN(Math.round(u))}</b><div class="mut sm">${pc}%</div></div></div>`; }).join("")}
+  return `<div class="card" style="margin-top:12px"><b>Untung per produk</b> <span class="mut sm">menurut modal resep</span>${rows.map(r => { const u = r.uang - r.modal, pc = r.uang > 0 ? Math.round(100 * u / r.uang) : 0;
+    return `<div class="rr"><div><b>${h(r.nama)}</b><div class="mut sm">${angkaL(r.terjual)} ${satK(kueNama(r.nama))} terjual · uang ${rp(r.uang)} · modal ${rp(Math.round(r.modal))}${r.tanpa ? " (modal belum diisi)" : ""}</div></div><div class="rn"><b style="color:${u < 0 ? "var(--red)" : "var(--dk)"}">${rpN(Math.round(u))}</b><div class="mut sm">${pc}%</div></div></div>`; }).join("")}
     <div class="rr"><div><b>Total</b></div><div class="rn"><b>${rpN(Math.round(tot.uang - tot.modal))}</b></div></div><p class="mut sm" style="margin-top:6px">Ini untung dari modal resep saja. Biaya kue rusak, tidak terjual, dan kemasan ada di kartu "Untung bersih sebenarnya".</p></div>`;
 }
 function grafikBody(N) {
@@ -413,10 +422,10 @@ function grafikBody(N) {
   const pend = sel.reduce((a, t) => a + n(t.terjual) * n(t.hargaTitip), 0), mod = sel.reduce((a, t) => a + n(t.jumlah) * n(t.modal), 0), rugi = sel.reduce((a, t) => a + n(t.pulang) * n(t.modal), 0);
   return `<div class="top2">${rangeSeg()}</div>
   ${labaHtml(labaPeriode(from, today()), N + " hari terakhir")}
-  <div class="stats s2"><div class="card">Kue terjual<b>${total}</b><span class="mut sm">dalam ${N} hari</span></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} kue</b><span class="mut sm">terjual</span></div></div>
+  <div class="stats s2"><div class="card">Produk terjual<b>${total}</b><span class="mut sm">dalam ${N} hari</span></div><div class="card">Rata-rata per hari<b>${(total / N).toLocaleString("id-ID", {maximumFractionDigits: 1})} pcs</b><span class="mut sm">terjual</span></div></div>
   <div class="card" style="margin-top:12px"><b>Uang masuk dan belanja</b><div class="sum"><div><span>Uang diterima dari toko</span><b>${rp(uang)}</b></div>${blj > 0 ? `<div><span>Belanja bahan</span><b>${rpBiaya(blj)}</b></div><div><span>Sisa uang</span><b${uang - blj < 0 ? ' style="color:var(--red)"' : ""}>${rpN(uang - blj)}</b></div>` : ""}</div>${blj > 0 ? `<p class="mut sm" style="margin-top:8px">${uang - blj < 0 ? "Belanja lebih besar dari uang yang diterima. Bahannya masih tersimpan sebagai stok, jadi belum tentu rugi." : "Sisa uang = uang diterima dikurangi belanja bahan."}</p>` : ""}</div>
-  ${untungKueHtml(from, today())}
-  <div class="gcols"><div class="card"><b>Kue terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), N <= 7 ? 1 : 5, total)}</div></div>
+  ${jenisHtml(from, today())}${untungKueHtml(from, today())}
+  <div class="gcols"><div class="card"><b>Produk terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), N <= 7 ? 1 : 5, total)}</div></div>
   <div class="card"><b>Terlaris per toko</b>${rows.length ? rows.map(([id, v]) => `<div style="margin-top:14px"><div class="row" style="font-size:14px"><span style="font-weight:600">${h(tk(id).nama)}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.round(100 * v / mx)}%"></i></div></div>`).join("") : `<p class="mut" style="margin-top:8px">Belum ada penjualan tercatat.</p>`}</div></div>
   ${S.jual.length ? "" : `<p class="mut" style="margin-top:12px">Grafik terisi setelah Anda memakai tombol Catat hasil.</p>`}`;
 }
@@ -424,9 +433,9 @@ const PK = {Terjual: "g", Pembayaran: "w", Dititip: "n"};
 function riwayatBody(N) {
   const from = dayList(N)[0];
   let ev = [];
-  S.jual.filter(j => n(j.jumlah) > 0).forEach(j => ev.push({d: tglJual(j), tm: jamJual(j), k: "Terjual", title: `${j.kue} · ${n(j.jumlah)}`, ket: `${j.kue} · ${n(j.jumlah)} kue`, toko: tk(j.tokoId).nama, nilai: n(j.jumlah) * n(j.hargaTitip), sub: rp(n(j.jumlah) * n(j.hargaTitip))}));
+  S.jual.filter(j => n(j.jumlah) > 0).forEach(j => ev.push({d: tglJual(j), tm: jamJual(j), k: "Terjual", title: `${j.kue} · ${n(j.jumlah)}`, ket: `${j.kue} · ${n(j.jumlah)} ${satK(kueNama(j.kue))}`, toko: tk(j.tokoId).nama, nilai: n(j.jumlah) * n(j.hargaTitip), sub: rp(n(j.jumlah) * n(j.hargaTitip))}));
   S.setoran.forEach(s => ev.push({d: String(s.tanggal).slice(0, 10), tm: s.jam || "", k: "Pembayaran", title: rp(s.jumlah), ket: s.cara || "-", toko: tk(s.tokoId).nama, nilai: n(s.jumlah), sub: s.cara || ""}));
-  S.titipan.forEach(t => ev.push({d: String(t.tglTitip).slice(0, 10), tm: t.jam || "", k: "Dititip", title: `${t.kue} · ${n(t.jumlah)}`, ket: `${t.kue} · ${n(t.jumlah)} kue`, toko: tk(t.tokoId).nama, nilai: null, sub: ""}));
+  S.titipan.forEach(t => ev.push({d: String(t.tglTitip).slice(0, 10), tm: t.jam || "", k: "Dititip", title: `${t.kue} · ${n(t.jumlah)}`, ket: `${t.kue} · ${n(t.jumlah)} ${satK(kueNama(t.kue))}`, toko: tk(t.tokoId).nama, nilai: null, sub: ""}));
   ev = ev.filter(e => e.d >= from && e.d <= today() && (gFilter === "Semua" || e.k === gFilter));
   ev.sort((a, b) => (b.d + " " + (b.tm || "00:00")).localeCompare(a.d + " " + (a.tm || "00:00")));
   ev = ev.slice(0, 300);
@@ -435,7 +444,7 @@ function riwayatBody(N) {
   const tabel = es => `<table class="t"><thead><tr><th scope="col" style="width:12%">Waktu</th><th scope="col" style="width:16%">Jenis</th><th scope="col" style="width:30%">Keterangan</th><th scope="col" style="width:24%">Toko</th><th scope="col" style="width:18%;text-align:right">Nilai</th></tr></thead><tbody>${es.map(e => `<tr><td>${h(e.tm.replace(":", ".") || "-")}</td><td><span class="pill ${PK[e.k]}">${e.k}</span></td><td>${h(e.ket)}</td><td>${h(e.toko)}</td><td style="text-align:right">${e.nilai != null ? `<b>${rp(e.nilai)}</b>` : "-"}</td></tr>`).join("")}</tbody></table>`;
   return `<div class="bar2"><div class="chips">${["Semua", "Terjual", "Pembayaran", "Dititip"].map(c => `<button class="chip ${c === gFilter ? "on" : ""}" data-a="gf" data-id="${c}">${c}</button>`).join("")}</div>${rangeSeg()}</div>` +
     (groups.length ? groups.map(g => `<div class="gh">${h(judulHari(g.d))}</div><div class="rcards">${g.es.map(kartu).join("")}</div><div class="rtab">${tabel(g.es)}</div>`).join("")
-      : `<div class="empty"><h2>Belum ada riwayat</h2><p>Catatan muncul setelah Anda mencatat kue terjual, pembayaran, atau titipan baru.</p></div>`);
+      : `<div class="empty"><h2>Belum ada riwayat</h2><p>Catatan muncul setelah Anda mencatat produk terjual, pembayaran, atau titipan baru.</p></div>`);
 }
 addEventListener("resize", () => { if ((tab === "Laporan" || tab === "Loyang") && !$("#nav").hidden) render(); });
 
@@ -456,7 +465,7 @@ function rekapToko(t) {
   const table = `<table class="t"><thead><tr>${heads.map(([a, w], i) => `<th scope="col" style="width:${w}%;text-align:${i < 2 || i === 6 ? "left" : "right"}">${a}</th>`).join("")}</tr></thead><tbody>${show.map(r => { const [lb, c, sub] = stRow(r); return `<tr><td><b>${tglId(r.t.tglTitip)}</b></td><td>${h(r.t.kue)}<div class="mut sm">${n(r.t.terjual)} × ${rp(r.t.hargaTitip)}</div></td><td style="text-align:right">${n(r.t.jumlah)}</td><td style="text-align:right">${n(r.t.terjual)}</td><td style="text-align:right">${pulangTxt(r.t)}</td><td style="text-align:right"><b>${rp(r.owed)}</b></td><td><span class="pill ${c}">${lb}</span>${sub ? `<div class="mut sm">${sub}</div>` : ""}</td></tr>`; }).join("")}</tbody></table>`;
   const more = rows.length > 5 ? `<button class="lnk" data-a="rkAll" data-id="${t.id}">${st.all ? "Ringkas" : `Lihat semua (${rows.length})`}</button>` : "";
   return `<div class="card tkk${open && rows.length ? " tkb" : ""}"><div class="row"><b>${h(t.nama)}</b><span class="pill ${due > 0 ? "w" : "g"}">${due > 0 ? "Belum lunas" : "Lunas"}</span></div>
-  ${o > 0 ? `<div class="mut sm" style="margin-top:8px">Belum dibayar</div><b class="rkn">${rp(due)}</b><div class="meter" style="margin-top:6px;height:7px"><i style="width:${pct}%"></i></div><div class="mut sm" style="margin-top:6px">Diterima ${rp(p)} dari ${rp(o)}${p > o ? " · kelebihan " + rp(p - o) : ""}</div>` : `<p class="mut" style="margin-top:8px">Belum ada kue terjual.</p>`}
+  ${o > 0 ? `<div class="mut sm" style="margin-top:8px">Belum dibayar</div><b class="rkn">${rp(due)}</b><div class="meter" style="margin-top:6px;height:7px"><i style="width:${pct}%"></i></div><div class="mut sm" style="margin-top:6px">Diterima ${rp(p)} dari ${rp(o)}${p > o ? " · kelebihan " + rp(p - o) : ""}</div>` : `<p class="mut" style="margin-top:8px">Belum ada produk terjual.</p>`}
   ${open && rows.length ? `<div style="margin-top:10px"><div class="rcards">${cards}</div><div class="rtab">${table}</div>${more}</div>` : ""}
   <div class="acts"><button class="btn sm" data-a="bayar" data-id="${t.id}">Catat Pembayaran</button><button class="btn sm ghost" data-a="wa" data-id="${t.id}">Kirim ke WhatsApp</button>${rows.length ? `<button class="btn sm ghost" data-a="rkOpen" data-id="${t.id}">${open ? "Sembunyikan rincian" : "Lihat rincian"}</button>` : ""}</div></div>`;
 }
@@ -470,7 +479,7 @@ const V = {
     <div class="gh bh">Titipan</div>
     <div class="stats s3"><div class="card">Menunggu hasil<b>${pen.length}</b></div><div class="card">Kue di toko<b>${angka(S.titipan.filter(pending).reduce((a, t) => a + Math.max(0, n(t.jumlah) - n(t.terjual)), 0))}</b></div><div class="card hl">Belum dibayar<b>${rp(unpaid)}</b></div></div>
     <div class="gh bh">Kue dan loyang</div>
-    <div class="stats s3"><div class="card">Kue di rumah<b>${angka(S.kue.reduce((a, k) => { const x = stokKue(k); return a + (x ? Math.max(0, x.sisa) : 0); }, 0))}</b></div><div class="card">Loyang hari ini<b>${angka(S.loyang.filter(l => l.tanggal === today()).reduce((a, l) => a + n(l.jumlah), 0))}</b></div><div class="card">Kue terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b><span class="mut sm">sejak awal</span></div></div>
+    <div class="stats s3"><div class="card">Kue di rumah<b>${angka(S.kue.reduce((a, k) => { const x = stokKue(k); return a + (x ? Math.max(0, x.sisa) : 0); }, 0))}</b></div><div class="card">Loyang hari ini<b>${angka(S.loyang.filter(l => l.tanggal === today()).reduce((a, l) => a + n(l.jumlah), 0))}</b></div><div class="card">Produk terjual<b>${S.titipan.reduce((a, t) => a + n(t.terjual), 0)}</b><span class="mut sm">${S.kue.some(gor) ? "kue + gorengan" : "sejak awal"}</span></div></div>
     ${cekHtml()}${sisaToko()}
     ${stokTipis()}
     <div class="top" style="margin-top:24px"><h2>Menunggu hasil</h2><button class="btn sm" data-a="aTit">Titip Baru</button></div>
@@ -629,7 +638,7 @@ const V = {
     const from = dayList(skDays)[0], top = head("Stok produk jadi", "Berapa bungkus atau biji yang masih ada di rumah, dan sudah berapa hari umurnya", `<button class="btn" data-a="aStk" style="white-space:nowrap">Penyesuaian</button>`) + inner();
     if (!S.kue.length) return top + empty("Belum ada daftar kue", "Tambahkan kue dulu di tab Kue.", "Tambah Kue", "aKue");
     const rows = S.kue.map(k => ({k, x: stokKue(k)})), pulangHari = S.titipan.filter(t => !pending(t) && tglHasil(t) === today()).reduce((a, t) => a + n(t.pulang), 0);
-    const alarm = pulangHari > 0 ? `<div class="alarm" style="margin-top:12px">Kue pulang hari ini: <b>${pulangHari}</b> bungkus. Kemasannya diganti? <button class="btn sm" data-a="aPak">Catat ganti kemasan</button></div>` : "";
+    const alarm = pulangHari > 0 ? `<div class="alarm" style="margin-top:12px">Produk pulang hari ini: <b>${pulangHari}</b> bungkus. Kemasannya diganti? <button class="btn sm" data-a="aPak">Catat ganti kemasan</button></div>` : "";
     const kartuK = ({k, x}) => {
       if (!x) return `<div class="kc"><b class="kn">${h(k.nama)}</b><p class="mut sm" style="margin-top:6px">Belum ada catatan. Mulai dari <b>Catat produksi</b>, atau isi <b>stok awal</b> jika masih ada kue di rumah.</p><div class="acts"><button class="btn sm" data-a="aLoy" data-id="${k.id}">Catat produksi</button><button class="btn sm ghost" data-a="aStk" data-id="${k.id}">Stok awal</button></div></div>`;
       const tutup = skTutup.has(k.id), lama = lewatKue(k).reduce((a, r) => a + r.q, 0), st = x.sisa < 0 ? ["r", "Periksa"] : lama > 0 ? ["w", angkaL(lama) + " lama"] : ["g", "Aman"];
@@ -641,7 +650,7 @@ const V = {
     const nmDasar = l => { let a = l[0].k.nama; l.forEach(r => { let i = 0; while (i < a.length && i < r.k.nama.length && a[i] === r.k.nama[i]) i++; a = a.slice(0, i); }); a = a.replace(/[\s\-–·]*\d*$/, "").trim(); return a || l[0].k.nama; };
     const cards = `<div class="kgrid">` + grp.map(l => { if (l.length < 2) return kartuK(l[0]);
       const id = "g:" + indukOf(l[0].k).id, tot = l.reduce((a, r) => a + (r.x ? Math.max(0, r.x.sisa) : 0), 0), lm = l.reduce((a, r) => a + lewatKue(r.k).reduce((s, z) => s + z.q, 0), 0), nm = nmDasar(l);
-      const pil = l.find(r => r.k.id === grpPil[id]) || l[0], lbl = r => h(r.k.nama.replace(nm, "").replace(/^[\s\-–·]+/, "") || r.k.nama);
+      const pil = l.find(r => r.k.id === grpPil[id]) || l[0], lbl = r => h(tipeLbl(r.k, nm));
       const chips = l.map(r => `<button class="chip ${r === pil ? "on" : ""}" data-a="grpPilih" data-id="${id}|${r.k.id}"><b>${lbl(r)}</b> <span class="cs">${r.x ? angkaL(Math.max(0, r.x.sisa)) : "–"}</span>${lewatKue(r.k).length ? ' <span class="cw">!</span>' : ""}</button>`).join("");
       return `<div class="kfold"><div class="kt" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="kn">${h(nm)}</b><span class="mut sm">${l.length} tipe harga</span></div><div class="kbig"><b>${angkaL(tot)}</b><small>${satK(l[0])} di rumah (semua tipe)</small>${lm > 0 ? `<span class="pill w">${angkaL(lm)} lama</span>` : `<span class="pill g">Aman</span>`}</div><div class="chips scroll" style="margin-top:10px">${chips}</div><div class="kgrid" style="margin-top:10px">${kartuK(pil)}</div></div>`; }).join("") + `</div>`;
     const ev = [];
@@ -659,7 +668,7 @@ const V = {
       `<p class="mut sm" style="margin-top:16px">Hanya titipan sejak catatan pertama tiap kue yang dihitung. Jika sebelumnya masih ada kue di rumah, isi sebagai stok awal lewat Penyesuaian.</p>`;
   },
   Laporan() {
-    return head("Laporan") + `<div style="margin-top:12px">${seg([["Grafik", "Grafik"], ["Riwayat", "Riwayat"], ["Bulanan", "Bulanan"]], gView, "gv")}</div>` + (gView === "Grafik" ? grafikBody(gDays) : gView === "Bulanan" ? bulananBody() : riwayatBody(gDays)) + cadanganHtml();
+    return head("Laporan") + `<div class="top2">${seg([["Grafik", "Grafik"], ["Riwayat", "Riwayat"], ["Bulanan", "Bulanan"]], gView, "gv")}</div>` + (gView === "Grafik" ? grafikBody(gDays) : gView === "Bulanan" ? bulananBody() : riwayatBody(gDays)) + cadanganHtml();
   },
   Rekap() {
     const tot = S.toko.reduce((a, t) => a + owed(t.id), 0), pd = S.toko.reduce((a, t) => a + paid(t.id), 0), due = S.toko.reduce((a, t) => a + Math.max(0, owed(t.id) - paid(t.id)), 0);
@@ -687,7 +696,7 @@ function form(title, fields, v, save, o = {}) {
 const tokoForm = id => { const v = S.toko.find(t => t.id === id) || {ingat: 60}, nid = uid();
   form(id ? "Ubah Toko" : "Tambah Toko", [{k: "nama", l: "Nama toko", r: 1}, {k: "alamat", l: "Alamat"}, {k: "hp", l: "No. HP toko (untuk WhatsApp)", t: "tel"}, {k: "jamTutup", l: "Jam tutup toko", t: "time"}, {k: "ingat", l: "Ingatkan sebelum tutup (menit)", t: "number"}], v, o => put("Toko", {...v, ...o, id: v.id || nid})); };
 // ---- Tipe harga: kue satu resep dengan beberapa harga dikelompokkan di bawah satu nama dasar. ----
-const tipeLbl = (x, d) => { const hj = n(x.hargaJual) || n(x.hargaTitip); return hj ? String(hj) : (x.nama.replace(d || "", "").replace(/^[\s\-–·]+/, "") || x.nama); };
+const tipeLbl = (x, d) => { const hj = n(x.hargaJual) || n(x.hargaTitip); return hj ? String(hj) : "Tanpa harga"; };
 const dasarKue = l => { let t = l[0].nama; l.forEach(x => { let i = 0; while (i < t.length && i < x.nama.length && t[i] === x.nama[i]) i++; t = t.slice(0, i); }); t = t.replace(/[\s\-–·]*\d*$/, "").trim(); return t || l[0].nama; };
 // Kelompok = kue yang resepnya dipakai bersama ATAU namanya sama selain angka harga di belakangnya (mis. "Kue Cungkir Balik 1250" dan "... 2000").
 function kelompokKue() {
@@ -951,7 +960,7 @@ function umurHtml(k) {
 }
 function lamaBar() {
   const tot = S.kue.reduce((a, k) => a + lewatKue(k).reduce((s, r) => s + r.q, 0), 0);
-  return `<div class="card" style="margin-top:12px"><div class="row"><b>Batas umur kue</b>${seg([[2, "2"], [3, "3"], [4, "4"], [5, "5"]], skBatas, "sb")}</div><p class="${tot > 0 ? "" : "mut "}sm" style="margin-top:8px${tot > 0 ? ";color:var(--red)" : ""}">${tot > 0 ? `<b>${angkaL(tot)} bungkus</b> sudah lewat ${skBatas} hari. Lihat rinciannya di tiap kue di bawah.` : `Tidak ada kue yang lewat ${skBatas} hari.`}</p></div>`;
+  return `<div class="card" style="margin-top:12px"><div class="row"><b>Batas umur produk</b>${seg([[2, "2"], [3, "3"], [4, "4"], [5, "5"]], skBatas, "sb")}</div><p class="${tot > 0 ? "" : "mut "}sm" style="margin-top:8px${tot > 0 ? ";color:var(--red)" : ""}">${tot > 0 ? `<b>${angkaL(tot)} bungkus</b> sudah lewat ${skBatas} hari. Lihat rinciannya di tiap kue di bawah.` : `Tidak ada kue yang lewat ${skBatas} hari.`}</p></div>`;
 }
 let mk = null;
 const kueModal = () => S.kue.find(k => k.id === mk) || S.kue.find(hasResep) || S.kue[0];
@@ -1199,13 +1208,13 @@ const bandingTxt = (a, b, fmt) => { const d = a - b; return Math.abs(d) < 0.5 ? 
 function bulananBody() {
   const {now, first, cur, prev} = bulanBanding(), L = cur.L, ket = (c, p, fmt) => `<span class="mut sm">${prev.penuh ? "Bulan sebelumnya" : "Sebelumnya, " + h(prev.plabel)}: ${fmt(p)} · ${bandingTxt(c, p, fmt)}</span>`, kueF = v => angkaL(v) + " kue", rpF = v => rpN(Math.round(v));
   const nav = `<div class="row" style="margin-top:16px"><button class="btn sm ghost" style="min-width:56px;font-size:20px" data-a="bm" data-id="-1" ${bln <= first ? "disabled" : ""} aria-label="Bulan sebelumnya">‹</button><b style="font-size:18px">${ymNama(bln)}</b><button class="btn sm ghost" style="min-width:56px;font-size:20px" data-a="bm" data-id="1" ${bln >= now ? "disabled" : ""} aria-label="Bulan berikutnya">›</button></div>`;
-  const stats = `<div class="stats"><div class="card hl">Untung bersih sebenarnya<b${L.laba < 0 ? ' style="color:var(--red)"' : ""}>${rpN(Math.round(L.laba))}</b>${ket(L.laba, prev.L.laba, rpF)}</div><div class="card">Kue terjual<b>${angkaL(cur.terjual)}</b>${ket(cur.terjual, prev.terjual, kueF)}</div><div class="card">Uang dari toko<b>${rp(cur.uang)}</b>${ket(cur.uang, prev.uang, rpF)}</div><div class="card">Uang diterima<b>${rp(cur.diterima)}</b>${ket(cur.diterima, prev.diterima, rpF)}</div><div class="card">Belanja bahan<b>${rp(cur.belanja)}</b>${ket(cur.belanja, prev.belanja, rpF)}</div></div>`;
+  const stats = `<div class="stats"><div class="card hl">Untung bersih sebenarnya<b${L.laba < 0 ? ' style="color:var(--red)"' : ""}>${rpN(Math.round(L.laba))}</b>${ket(L.laba, prev.L.laba, rpF)}</div><div class="card">Produk terjual<b>${angkaL(cur.terjual)}</b>${ket(cur.terjual, prev.terjual, kueF)}</div><div class="card">Uang dari toko<b>${rp(cur.uang)}</b>${ket(cur.uang, prev.uang, rpF)}</div><div class="card">Uang diterima<b>${rp(cur.diterima)}</b>${ket(cur.diterima, prev.diterima, rpF)}</div><div class="card">Belanja bahan<b>${rp(cur.belanja)}</b>${ket(cur.belanja, prev.belanja, rpF)}</div></div>`;
   const vals = cur.hari.map(d => cur.perHari[d].kue), labels = cur.hari.map(d => String(n(d.slice(8))));
   const tk5 = Object.entries(cur.perToko).filter(([, v]) => v.uang > 0).sort((a, c) => c[1].uang - a[1].uang).slice(0, 5), ku5 = Object.entries(cur.perKue).sort((a, c) => c[1].uang - a[1].uang).slice(0, 5);
-  const bar = (rows, nm) => rows.length ? rows.map(([id, v]) => `<div style="margin-top:14px"><div class="row" style="font-size:14px"><span style="font-weight:600">${h(nm(id))}</span><b>${rp(v.uang)}</b></div><div class="meter"><i style="width:${Math.round(100 * v.uang / rows[0][1].uang)}%"></i></div><span class="mut sm">${angkaL(v.kue)} kue</span></div>`).join("") : `<p class="mut" style="margin-top:8px">Belum ada penjualan.</p>`;
+  const bar = (rows, nm) => rows.length ? rows.map(([id, v]) => `<div style="margin-top:14px"><div class="row" style="font-size:14px"><span style="font-weight:600">${h(nm(id))}</span><b>${rp(v.uang)}</b></div><div class="meter"><i style="width:${Math.round(100 * v.uang / rows[0][1].uang)}%"></i></div><span class="mut sm">${angkaL(v.kue)} pcs</span></div>`).join("") : `<p class="mut" style="margin-top:8px">Belum ada penjualan.</p>`;
   const kosong = !cur.terjual && !cur.belanja && !cur.diterima && !L.nLoyang ? `<p class="mut" style="margin-top:12px">Belum ada catatan pada bulan ini.</p>` : "";
-  return nav + stats + kosong + labaHtml(L, ymNama(bln)) + untungKueHtml(bln + "-01", bln + "-31") +
-    `<div class="gcols"><div class="card"><b>Kue terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), cur.end <= 10 ? 1 : 5, angkaL(cur.terjual))}</div></div><div class="card"><b>Uang dari toko per toko</b>${bar(tk5, id => tk(id).nama)}</div></div>` +
+  return nav + stats + kosong + labaHtml(L, ymNama(bln)) + jenisHtml(bln + "-01", bln + "-31") + untungKueHtml(bln + "-01", bln + "-31") +
+    `<div class="gcols"><div class="card"><b>Produk terjual per hari</b><div style="margin-top:8px">${chartSvg(vals, labels, chartW(), cur.end <= 10 ? 1 : 5, angkaL(cur.terjual))}</div></div><div class="card"><b>Uang dari toko per toko</b>${bar(tk5, id => tk(id).nama)}</div></div>` +
     `<div class="card"><b>Uang dari toko per kue</b>${bar(ku5, id => id)}</div>` +
     `<div class="acts"><button class="btn" data-a="xlsBln">Unduh Excel ${ymNama(bln)}</button></div><p class="mut sm" style="margin-top:8px">${bln === now ? `Bulan ini baru sampai tanggal ${cur.end}, dibandingkan dengan bulan lalu pada rentang yang sama.` : "Dibandingkan dengan satu bulan sebelumnya."} File Excel berisi ringkasan, harian, per toko, per kue, dan rincian titipan.</p>`;
 }
@@ -1240,11 +1249,11 @@ function xlsSheetsBulan() {
   const {cur, prev} = bulanBanding(), L = cur.L, P = prev.L, B = x => ({v: x, b: 1}), R = Math.round, tglP = d => { const [y, m, dd] = d.split("-"); return n(dd) + " " + BLN[n(m) - 1] + " " + y; };
   const m = (nama, a, c) => [nama, R(a * 10) / 10, R(c * 10) / 10, R((a - c) * 10) / 10];
   const ring = [[B("Rekap bulanan Titip Kue")], ["Bulan", ymNama(bln)], ["Periode", tglP(cur.from) + " sampai " + tglP(cur.to)], ["Pembanding", "Bulan sebelumnya (" + prev.plabel + ")"], [], [B("Keterangan"), B("Bulan ini"), B("Bulan sebelumnya"), B("Selisih")],
-    m("Kue terjual", cur.terjual, prev.terjual), m("Uang dari toko (Rp)", cur.uang, prev.uang), m("Uang diterima (Rp)", cur.diterima, prev.diterima), m("Belanja bahan (Rp)", cur.belanja, prev.belanja), m("Loyang dibuat", cur.loyang, prev.loyang), [],
+    m("Produk terjual", cur.terjual, prev.terjual), m("Uang dari toko (Rp)", cur.uang, prev.uang), m("Uang diterima (Rp)", cur.diterima, prev.diterima), m("Belanja bahan (Rp)", cur.belanja, prev.belanja), m("Loyang dibuat", cur.loyang, prev.loyang), [],
     [B("Untung bersih sebenarnya")], m("Uang dari toko (Rp)", L.pendapatan, P.pendapatan), m("Biaya bahan dan biaya lain per loyang (Rp)", L.loyangBiaya, P.loyangBiaya), m("Perkiraan bahan tanpa catatan loyang (Rp)", L.est, P.est), m("Kemasan diganti (Rp)", L.kemasan, P.kemasan), m("Bahan terbuang atau di luar loyang (Rp)", L.terbuang, P.terbuang), m("Selisih hitung ulang stok (Rp)", L.selisih, P.selisih), m("Total biaya (Rp)", L.biayaTotal, P.biayaTotal), [B("Untung bersih (Rp)"), B(R(L.laba)), B(R(P.laba)), B(R(L.laba - P.laba))]];
-  const harian = [[B("Tanggal"), B("Kue terjual"), B("Uang dari toko (Rp)"), B("Uang diterima (Rp)"), B("Belanja bahan (Rp)"), B("Loyang dibuat")], ...cur.hari.map(d => { const p = cur.perHari[d]; return [tglP(d), p.kue, R(p.uang), R(p.diterima), R(p.belanja), R(p.loyang * 10) / 10]; }), [B("Total"), B(cur.terjual), B(R(cur.uang)), B(R(cur.diterima)), B(R(cur.belanja)), B(R(cur.loyang * 10) / 10)]];
-  const toko = [[B("Toko"), B("Kue terjual"), B("Uang dari toko (Rp)"), B("Uang diterima (Rp)")], ...Object.entries(cur.perToko).sort((a, c) => c[1].uang - a[1].uang).map(([id, v]) => [tk(id).nama, v.kue, R(v.uang), R(v.diterima)])];
-  const kue = [[B("Kue"), B("Kue terjual"), B("Uang dari toko (Rp)")], ...Object.entries(cur.perKue).sort((a, c) => c[1].uang - a[1].uang).map(([nm, v]) => [nm, v.kue, R(v.uang)])];
+  const harian = [[B("Tanggal"), B("Produk terjual"), B("Uang dari toko (Rp)"), B("Uang diterima (Rp)"), B("Belanja bahan (Rp)"), B("Loyang dibuat")], ...cur.hari.map(d => { const p = cur.perHari[d]; return [tglP(d), p.kue, R(p.uang), R(p.diterima), R(p.belanja), R(p.loyang * 10) / 10]; }), [B("Total"), B(cur.terjual), B(R(cur.uang)), B(R(cur.diterima)), B(R(cur.belanja)), B(R(cur.loyang * 10) / 10)]];
+  const toko = [[B("Toko"), B("Produk terjual"), B("Uang dari toko (Rp)"), B("Uang diterima (Rp)")], ...Object.entries(cur.perToko).sort((a, c) => c[1].uang - a[1].uang).map(([id, v]) => [tk(id).nama, v.kue, R(v.uang), R(v.diterima)])];
+  const kue = [[B("Kue"), B("Produk terjual"), B("Uang dari toko (Rp)")], ...Object.entries(cur.perKue).sort((a, c) => c[1].uang - a[1].uang).map(([nm, v]) => [nm, v.kue, R(v.uang)])];
   const tit = [[B("Tanggal titip"), B("Toko"), B("Kue"), B("Dititip"), B("Terjual"), B("Dibawa pulang"), B("Harga titip (Rp)"), B("Uang dari toko (Rp)"), B("Status")], ...S.titipan.filter(t => String(t.tglTitip).slice(0, 10) >= cur.from && String(t.tglTitip).slice(0, 10) <= cur.to).sort((a, c) => (a.tglTitip + a.id).localeCompare(c.tglTitip + c.id)).map(t => [tglP(String(t.tglTitip).slice(0, 10)), tk(t.tokoId).nama, t.kue, n(t.jumlah), n(t.terjual), pending(t) ? "" : n(t.pulang), n(t.hargaTitip), R(n(t.terjual) * n(t.hargaTitip)), pending(t) ? "Menunggu hasil" : "Selesai"])];
   return [{name: "Ringkasan", widths: [44, 18, 18, 18], rows: ring}, {name: "Harian", widths: [16, 14, 20, 20, 20, 14], rows: harian}, {name: "Per toko", widths: [28, 14, 20, 20], rows: toko}, {name: "Per kue", widths: [28, 14, 20], rows: kue}, {name: "Titipan", widths: [16, 24, 24, 10, 10, 14, 16, 20, 16], rows: tit}];
 }
