@@ -237,6 +237,17 @@ html.gelap .auth-card{background:radial-gradient(130% 90% at 0% 0%,rgba(255,255,
 @media(max-width:899px){html.gelap .auth-card{background:none!important;border:0!important;box-shadow:none!important;padding:8px 4px}
 html.gelap .auth-main{background:rgba(6,36,24,.62)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.35)!important}}
 html.gelap.ringan .auth-main{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0e3a28!important}
+/* v114: tombol buka-tutup menu samping (laptop) */
+#navtog{display:none}
+@media(min-width:900px){
+#navtog{display:grid;place-items:center;position:fixed;top:14px;left:194px;z-index:60;width:40px;height:40px;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.75);color:var(--dk);cursor:pointer;padding:0;transition:left .2s}
+#navtog:hover{background:#fff}
+body.auth #navtog{display:none}
+body.navoff nav{display:none}
+body.navoff #app{margin-left:0;padding-left:76px;max-width:1240px}
+body.navoff #navtog{left:16px}
+html.gelap #navtog{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)}html.gelap #navtog:hover{background:rgba(255,255,255,.28)}
+}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="lens" filterUnits="objectBoundingBox" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="mx" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><defs><linearGradient id='a' x1='0' x2='1' y1='0' y2='0'><stop offset='0' stop-color='%23f00'/><stop offset='1' stop-color='%23000'/></linearGradient></defs><rect width='200' height='200' fill='url(%23a)'/></svg>"/><feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="my" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><defs><linearGradient id='a' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='%230f0'/><stop offset='1' stop-color='%23000'/></linearGradient></defs><rect width='200' height='200' fill='url(%23a)'/></svg>"/><feComposite in="mx" in2="my" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0.4" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <div id="app"></div><nav id="nav" hidden></nav><dialog id="dlg"></dialog>
 <script>
@@ -429,7 +440,7 @@ function showLogin(msg = "") {
   <p class="tag">Catat kue yang dititip, stok sisa, dan uang dari toko.</p>
   <div class="mid"><h1>Produk dititip, uang tercatat rapi.</h1><p class="hp">Satu tempat untuk mencatat titipan kue, stok sisa, dan setoran dari toko.</p>
   <div class="pts"><div><i>${CHK}</i>Catat kue yang dititip ke setiap toko</div><div><i>${CHK}</i>Pantau stok sisa dan tanggal kedaluwarsa</div><div><i>${CHK}</i>Lihat uang yang belum dibayar toko</div></div></div>
-  <p class="foot">Data tersimpan di Google Sheets Anda.</p></aside>
+  <p class="foot">Data tersimpan di Google Sheets Anda. · Versi ${APP_V}</p></aside>
   <main class="auth-main"><form id="login" class="auth-card"><h2>Masuk</h2><p class="mut">Masukkan kata sandi untuk membuka catatan Anda.</p>
   <label>Kata sandi<span class="pw"><input type="password" name="p" autocomplete="current-password" required><button type="button" id="eye" data-a="eye">Tampilkan</button></span></label>
   <p class="err" role="alert">${h(msg)}</p><button class="btn">Masuk</button>
@@ -456,7 +467,7 @@ function navHtml() {
   if (isOwner()) { const ic = {OwRing: NAVI.Beranda, OwToko: NAVI.Rekap, OwProd: NAVI.Titipan};
     return TABS_O.map(t => `<button data-a="tab" data-id="${t}" class="${t === tab ? "on" : ""}">${isM() ? `<span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[t]}</svg></span>` : ""}${lb(t)}</button>`).join("") + (isM() ? "" : `<button data-a="out">Keluar</button>`); }
   if (!isM()) {
-    const btn = (t, c = "") => `<button data-a="tab" data-id="${t}" class="${c} ${t === tab ? "on" : ""}">${lb(t)}</button>`, folder = (nama, g) => { const buka = g.includes(tab) || !!navSt[nama];
+    const btn = (t, c = "") => `<button data-a="tab" data-id="${t}" class="${c} ${t === tab ? "on" : ""}">${lb(t)}</button>`, folder = (nama, g) => { const buka = navSt[nama] === undefined ? g.includes(tab) : navSt[nama];
       return `<button class="fh" data-a="fold" data-id="${nama}" aria-expanded="${buka}"><span>${nama}</span><i>${buka ? "▾" : "▸"}</i></button>` + (buka ? g.map(t => btn(t, "fc")).join("") : ""); };
     return btn("Beranda") + folder("Bahan & Modal", G2) + folder("Penjualan", G1) + btn("Laporan") + `<button data-a="out">Keluar</button>`; }
   const on = G1.includes(tab) ? "Titipan" : G2.includes(tab) ? "Modal" : tab;
@@ -732,6 +743,13 @@ try { if (/Chrome\/|Chromium\/|Edg\//.test(navigator.userAgent) && !/CriOS|FxiOS
 const temaGelap = () => { try { return localStorage.tema === "gelap"; } catch (e) { return false; } };
 const temaApply = () => { document.documentElement.classList.toggle("gelap", temaGelap()); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = temaGelap() ? "#0d3b27" : "#8FD6A4"; };
 temaApply();
+const APP_V = "v114";
+try { if ("serviceWorker" in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return; if (document.getElementById("verBaru")) return; const d = document.createElement("div"); d.id = "verBaru"; d.style.cssText = "position:fixed;left:12px;right:12px;bottom:92px;z-index:99;background:#12452f;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px system-ui"; d.innerHTML = "<span>Versi baru siap dipakai.</span><button style=\"min-height:38px;padding:0 14px;border-radius:12px;border:0;background:#8FD6A4;color:#12261A;font:700 14px system-ui\">Muat ulang</button>"; d.querySelector("button").onclick = () => location.reload(); document.body.appendChild(d); }); } } catch (e) {}
+const navTogInit = () => { if (document.getElementById("navtog")) return; const b = document.createElement("button"); b.id = "navtog"; b.type = "button"; b.setAttribute("aria-label", "Buka atau tutup menu"); b.title = "Buka atau tutup menu";
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>';
+  b.onclick = () => { const o = document.body.classList.toggle("navoff"); try { localStorage.navTutup = o ? "1" : "0"; } catch (e) {} };
+  document.body.appendChild(b); try { if (localStorage.navTutup === "1") document.body.classList.add("navoff"); } catch (e) {} };
+if (document.readyState === "loading") addEventListener("DOMContentLoaded", navTogInit); else navTogInit();
 const IC_SET = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>', IC_OUT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
 const ibtn = (a, id, ic, lab) => `<button class="btn ghost ibtn" data-a="${a}"${id ? ` data-id="${id}"` : ""} aria-label="${lab}" title="${lab}">${ic}</button>`;
 const pwErr = x => /Sheet tidak dikenal|Aksi tidak dikenal/.test(x.message) ? "Backend belum diperbarui. Pasang Code.gs versi terbaru di Apps Script: Deploy > Manage deployments > Edit > New version > Deploy. Lalu coba lagi." : x.message;
@@ -744,7 +762,8 @@ function pengaturan() {
   ${pwIn("pwK1", "Kata sandi kerja saat ini", "current-password")}${pwIn("pwK2", "Kata sandi kerja baru (minimal 6 karakter)", "new-password")}${pwIn("pwK3", "Ulangi kata sandi baru", "new-password")}
   <div class="acts kact"><button class="btn" data-a="pwSimpan" data-id="kerja">Ganti kata sandi kerja</button></div></div>
   <div class="card" style="margin-top:12px"><b>Tema</b><p class="mut sm" style="margin:6px 0 10px">Terang nyaman dibaca siang hari. Gelap bertulisan putih di atas kaca.</p><div class="seg">${["terang", "gelap"].map(t => `<button class="${(temaGelap() ? "gelap" : "terang") === t ? "on" : ""}" data-a="tema" data-id="${t}">${t === "gelap" ? "Gelap" : "Terang"}</button>`).join("")}</div></div>
-  <div class="card" style="margin-top:12px"><div class="rgn"><div><b>Mode ringan</b><p class="mut sm" style="margin:4px 0 0">Matikan efek kaca dan lensa supaya aplikasi lebih cepat dan hemat baterai. Otomatis aktif saat baterai di bawah 20% dan tidak diisi.</p></div><button class="sw${ringanOn() ? " on" : ""}" data-a="ringan" role="switch" aria-checked="${ringanOn()}" aria-label="Mode ringan"></button></div></div>`;
+  <div class="card" style="margin-top:12px"><div class="rgn"><div><b>Mode ringan</b><p class="mut sm" style="margin:4px 0 0">Matikan efek kaca dan lensa supaya aplikasi lebih cepat dan hemat baterai. Otomatis aktif saat baterai di bawah 20% dan tidak diisi.</p></div><button class="sw${ringanOn() ? " on" : ""}" data-a="ringan" role="switch" aria-checked="${ringanOn()}" aria-label="Mode ringan"></button></div></div>
+  <p class="mut sm" style="text-align:center;margin:14px 0 4px">Titip Kue · Versi ${APP_V}</p>`;
 }
 const V = {
   Pengaturan: () => isOwner() ? "" : pengaturan(),
@@ -1568,7 +1587,7 @@ const A = {
   ringan: () => { try { localStorage.ringan = ringanOn() ? "0" : "1"; } catch (e) {} ringanApply(); render(); },
   cadang: () => unduhCadangan(),
   kunci: async b => { try { for (const t of kunciPerlu()) await put("Titipan", {...t, kueId: (kueNama(t.kue) || {}).id}); afterSave({}); } catch (x) { kabar("Gagal mengunci: " + x.message); } },
-  fold: id => { navSt[id] = !navSt[id]; render(); },
+  fold: id => { const g = id === "Penjualan" ? G1 : G2, skrg = navSt[id] === undefined ? g.includes(tab) : navSt[id]; navSt[id] = !skrg; render(); },
   hub: async (id, b) => { const sel = b.closest(".hub").querySelector("select"), k = S.kue.find(x => x.id === sel.value), t = S.titipan.find(x => x.id === id); if (!k || !t) return kabar("Pilih kuenya dulu.");
     try { afterSave(await put("Titipan", {...t, kue: k.nama, kueId: k.id})); } catch (x) { kabar("Gagal menyimpan: " + x.message); } },
   sbTog: id => { sbTutup.has(id) ? sbTutup.delete(id) : sbTutup.add(id); render(); }, sbT: id => sbForm(id, "tambah"), sbK: id => sbForm(id, "kurang"),
@@ -1601,7 +1620,7 @@ const A = {
     btn.disabled = true; try { await api("setpw", {which: "hapusOwner", current: cur}); ownerAda = false; render(); kabar("Akses owner dihapus."); } catch (x) { btn.disabled = false; kabar(isNet(x) ? "Tidak ada sinyal." : pwErr(x)); } },
   owP: id => { owP = id; render(); }, owJ: id => { owJ = id; render(); },
   owWa: () => { const t0 = today(), i = owSum(t0.slice(0, 8) + "01", t0), tg = owTunggak(), tx = `*Ringkasan Titip Kue, ${tglId(t0)}*\nUntung bulan ini: ${rpN(Math.round(i.untung))} (uang toko ${rp(i.omzet)})\nMenunggu hasil: ${S.titipan.filter(pending).length} titipan\nBelum dibayar toko: ${rp(S.toko.reduce((a, t) => a + Math.max(0, owed(t.id) - paid(t.id)), 0))}${tg.length ? "\n" + tg.map(x => `- ${x.t.nama}: ${rp(x.due)}${x.hari ? ", " + x.hari + " hari" : ""}`).join("\n") : ""}`; window.open("https://wa.me/?text=" + encodeURIComponent(tx), "_blank"); },
-  tab: id => { tab = id; render(); scrollTo(0, 0); const on = document.querySelector(".top2 .seg button.on"); if (on && on.scrollIntoView) on.scrollIntoView({inline: "center", block: "nearest"}); }, x: () => $("#dlg").close(),
+  tab: id => { tab = id; { const gn = G1.includes(id) ? "Penjualan" : G2.includes(id) ? "Bahan & Modal" : null; if (gn) delete navSt[gn]; } render(); scrollTo(0, 0); const on = document.querySelector(".top2 .seg button.on"); if (on && on.scrollIntoView) on.scrollIntoView({inline: "center", block: "nearest"}); }, x: () => $("#dlg").close(),
   out: async () => { try { await api("logout"); } catch {} localStorage.removeItem("tk"); localStorage.removeItem("role"); showLogin(); },
   flush: () => flushQ().then(load),
   aToko: () => tokoForm(), eToko: id => tokoForm(id),
